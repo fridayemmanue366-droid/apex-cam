@@ -19,7 +19,7 @@ export function WatermarkNoticeModal({
         <h2>Your output carries a watermark</h2>
         <p>
           Until you remove it, Lucy Realtime and local face swap burn an{" "}
-          <strong>"AI-GENERATED — APEX CAM"</strong> bar across the bottom of every video and
+          <strong>"AI-GENERATED — REALZ TWO"</strong> bar across the bottom of every video and
           photo you produce.
         </p>
         <p className="pro-muted">

@@ -97,14 +97,14 @@ function startBackend() {
     backendRestartAttempts += 1;
     if (backendRestartAttempts > MAX_BACKEND_RESTARTS) {
       console.error(
-        `Apex Cam backend crashed ${backendRestartAttempts} times in a row -- ` +
+        `Realz Two engine crashed ${backendRestartAttempts} times in a row -- ` +
         "giving up on auto-restart. The app will keep running but AI features are unavailable."
       );
       return;
     }
     const delay = Math.min(2000 * backendRestartAttempts, 15_000);
     console.error(
-      `Apex Cam backend exited unexpectedly (code ${code}) -- ` +
+      `Realz Two engine exited unexpectedly (code ${code}) -- ` +
       `restarting in ${delay}ms (attempt ${backendRestartAttempts}/${MAX_BACKEND_RESTARTS})`
     );
     setTimeout(startBackend, delay);
@@ -147,7 +147,7 @@ function createWindow() {
     height: 820,
     minWidth: 1024,
     minHeight: 680,
-    title: "Apex Cam",
+    title: "Realz Two Cam",
     icon: appIcon(),
     webPreferences: {
       preload: path.join(__dirname, "preload.js"),

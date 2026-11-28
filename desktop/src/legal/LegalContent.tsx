@@ -92,9 +92,18 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
 
         <h4>6. Third-party services</h4>
         <p>
-          Cloud features rely on third parties, including our AI processing partner (Decart) and our
-          payment provider (Flutterwave). Their terms and privacy practices also apply to those
-          parts of the Service.
+          Realz Two Server's cloud engines are powered by these AI processing partners:
+        </p>
+        <ul>
+          <li><strong>Realz Two V1</strong> — Lucy by Decart, served through fal.ai.</li>
+          <li><strong>Realz Two V2</strong> — Vidu S2 by ShengShu Technology.</li>
+          <li><strong>Realz Two V3</strong> — X2.1 by Xmax AI (Xmax.AI Pte. Ltd.).</li>
+        </ul>
+        <p>
+          Payments are handled by Flutterwave. When you use an engine, your camera video and reference
+          photo are processed by that engine's partner, and their terms and privacy practices also
+          apply to that part of the Service. Partners may run content checks and may refuse or end a
+          session (for example, a celebrity look-alike on V2).
         </p>
 
         <h4>7. Disclaimer</h4>
@@ -250,9 +259,12 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
 
         <h4>Sharing and third parties</h4>
         <p>
-          We share only what is necessary with: our AI processing partner (Decart) for cloud
-          features, and our payment provider (Flutterwave) for payments. We do not sell your
-          personal data.
+          We share only what is necessary with: the AI processing partner of the cloud engine you
+          choose — Decart via fal.ai (Realz Two V1), ShengShu Technology / Vidu (Realz Two V2) or Xmax AI
+          (Realz Two V3) — which receives your camera video and reference photo only while that engine
+          is live; and our payment provider (Flutterwave) for payments. Some partners are based or
+          process data outside your country, including in Asia. Realz Two Local (GPU face swap) never
+          sends your video anywhere. We do not sell your personal data.
         </p>
 
         <h4>Retention</h4>

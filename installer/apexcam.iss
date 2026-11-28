@@ -4,7 +4,7 @@
 ;
 ; Build it: build-installer.ps1  (installs Inno Setup if needed, then compiles this)
 
-#define AppName "Apex Cam"
+#define AppName "Realz Two Cam"
 #define AppVer  "1.0.0"
 #define AppExe  "ApexCam.exe"
 
@@ -12,14 +12,14 @@
 AppId={{7E3A9C2D-APEX-CAM-0001-BUNDLEINSTALLER}}
 AppName={#AppName}
 AppVersion={#AppVer}
-AppPublisher=Apex Cam
+AppPublisher=Realz Two
 DefaultDirName={localappdata}\Apex Cam
-DefaultGroupName=Apex Cam
+DefaultGroupName=Realz Two Cam
 DisableProgramGroupPage=yes
 ; Per-user install to LocalAppData so no admin is needed and models/data stay writable.
 PrivilegesRequired=lowest
 OutputDir=..\dist-bundle
-OutputBaseFilename=ApexCam-Setup
+OutputBaseFilename=RealzTwo-Setup
 ; Default: maximum compression = smallest download for customers (slow to build).
 ; Pass /DFastBuild (build-installer.ps1 -Fast) for quick test builds instead.
 #ifdef FastBuild
@@ -48,9 +48,9 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
-Name: "vcam"; Description: "Install the Apex Cam virtual camera (use your Apex Cam video in Zoom, WhatsApp, YouCam, Meet & more)"; GroupDescription: "Virtual camera:"
+Name: "vcam"; Description: "Install the virtual camera (it appears as 'Apex Cam' in Zoom, WhatsApp, YouCam, Meet & more)"; GroupDescription: "Virtual camera:"
 #ifndef HasModels
-Name: "getmodels"; Description: "Download the AI models now (~3 GB, needs internet - recommended). If it is interrupted, Apex Cam finishes it for you the first time you open it."; GroupDescription: "AI models:"
+Name: "getmodels"; Description: "Download the AI models now (~3 GB, needs internet - recommended). If it is interrupted, Realz Two finishes it for you the first time you open it."; GroupDescription: "AI models:"
 #endif
 
 [Files]
@@ -58,15 +58,15 @@ Name: "getmodels"; Description: "Download the AI models now (~3 GB, needs intern
 Source: "..\dist-bundle\ApexCam\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{group}\Apex Cam"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\apexcam.ico"
-Name: "{group}\Uninstall Apex Cam"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Apex Cam"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\apexcam.ico"; Tasks: desktopicon
+Name: "{group}\Realz Two Cam"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\apexcam.ico"
+Name: "{group}\Uninstall Realz Two Cam"; Filename: "{uninstallexe}"
+Name: "{autodesktop}\Realz Two Cam"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\apexcam.ico"; Tasks: desktopicon
 
 [Run]
 ; Register the Apex Cam virtual camera. The .bat self-elevates (one UAC prompt) and
 ; registers the MIT-licensed Unity Capture filter under the device name "Apex Cam".
 Filename: "{app}\vcam\register-camera.bat"; \
-  StatusMsg: "Setting up the Apex Cam virtual camera (please approve the prompt)..."; \
+  StatusMsg: "Setting up the Realz Two virtual camera (please approve the prompt)..."; \
   Flags: runhidden waituntilterminated; Tasks: vcam
 #ifndef HasModels
 ; Optional one-time model download (visible console so the user sees progress).
@@ -75,7 +75,7 @@ Filename: "{app}\python\python.exe"; Parameters: "backend\scripts\download_model
   Tasks: getmodels
 #endif
 ; Offer to launch after install.
-Filename: "{app}\{#AppExe}"; Description: "Launch Apex Cam"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "Launch Realz Two Cam"; Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 ; Remove the virtual camera on uninstall (self-elevates for one UAC prompt).

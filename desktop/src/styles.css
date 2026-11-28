@@ -777,3 +777,5 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 }
 .promo-later:hover { color: var(--text); }
 @media (max-width: 420px) { .promo-grid { grid-template-columns: 1fr; } }
+.rz-live-mount { position: absolute; inset: 0; }
+.rz-live-mount > * { width: 100%; height: 100%; }

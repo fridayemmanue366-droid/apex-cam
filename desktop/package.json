@@ -12,6 +12,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@xmaxai/web-sdk": "^1.1.5",
     "react": "^18.3.1",
     "react-dom": "^18.3.1"
   },

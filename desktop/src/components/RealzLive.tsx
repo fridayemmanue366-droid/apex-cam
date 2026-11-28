@@ -75,7 +75,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
   const [err, setErr] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const picker = useRef<PickerHandle>(null);
-  const outVideo = useRef<HTMLVideoElement>(null);
+  const mountRef = useRef<HTMLDivElement>(null);
   const stopRef = useRef<(() => Promise<void>) | null>(null);
 
   useEffect(() => { setRefUrl(loadRef(model)); setErr(null); }, [model]);
@@ -150,14 +150,13 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
       cleanups.push(() => clearInterval(tick));
 
       // 4) Provider SDK.
-      const remote = model === "v3"
-        ? await startXmax(session, camTrack, refUrl, prompt.trim() || DEFAULT_PROMPT, cleanups, setStatus)
-        : await startVidu(session, camTrack, cleanups, setStatus);
+      const mount = mountRef.current!;
+      const v = model === "v3"
+        ? await startXmax(session, camTrack, refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus)
+        : await startVidu(session, camTrack, mount, cleanups, setStatus);
 
-      // 5) AI output -> on screen + back to the engine for the virtual camera.
-      const v = outVideo.current!;
-      v.srcObject = new MediaStream([remote]);
-      await v.play().catch(() => undefined);
+      // 5) AI output is already on screen (in `mount`); copy its frames back to
+      //    the engine for the virtual camera.
       const outCanvas = document.createElement("canvas");
       outCanvas.width = OUT_W; outCanvas.height = OUT_H;
       const octx = outCanvas.getContext("2d")!;
@@ -168,7 +167,6 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
                          "image/jpeg", 0.85);
       }, 1000 / FPS);
       cleanups.push(() => clearInterval(pump));
-      cleanups.push(() => { v.srcObject = null; });
       setPhase("live"); setStatus("");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't go live — please try again.");
@@ -228,7 +226,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
         </div>
 
         <div className="rz-live-panel rz-live-out">
-          <video ref={outVideo} muted playsInline />
+          <div ref={mountRef} className="rz-live-mount" />
           {phase !== "live" && <div className="rz-live-placeholder">{status || "Your live result appears here"}</div>}
         </div>
       </div>
@@ -239,8 +237,8 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
 // ---------------------------------------------------------------------------
 // V3 — Xmax X2.1 via @xmaxai/web-sdk (temporary key from our server).
 async function startXmax(session: RzSession, camTrack: MediaStreamTrack, refUrl: string, prompt: string,
-                         cleanups: Array<() => void | Promise<void>>, setStatus: (s: string) => void)
-                         : Promise<MediaStreamTrack> {
+                         mount: HTMLElement, cleanups: Array<() => void | Promise<void>>,
+                         setStatus: (s: string) => void): Promise<HTMLVideoElement> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const X: any = await import("@xmaxai/web-sdk");
   const client = new X.XmaxClient(new X.XmaxConfiguration({
@@ -253,16 +251,19 @@ async function startXmax(session: RzSession, camTrack: MediaStreamTrack, refUrl:
     data: await dataUrlToBlob(refUrl), fileName: "reference.jpg", contentType: "image/jpeg",
   });
   const localStream = await realtime.createExternalVideoStream({
-    videoTrack: camTrack, videoFormat: new X.RealtimeVideoFormat({ width: OUT_W, height: OUT_H, frameRate: FPS }),
+    videoTrack: camTrack, videoFormat: new X.RealtimeVideoFormat({ width: OUT_W, height: OUT_H, fps: FPS }),
   });
+  // The SDK only enters "generating" once its own view is mounted on screen.
+  const view = new X.XmaxRealtimeVideoView();
+  view.attach(mount);
+  cleanups.push(() => view.detach());
   setStatus("V3 is getting ready — your video appears in a few seconds…");
   const remote = await realtime.startGeneration({
     localStream, context: new X.RealtimeContext({ prompt, referencePath: stored.url }),
   });
-  const track: MediaStreamTrack | undefined = remote?.videoTrack?.mediaStreamTrack ?? remote?.videoTrack?.track
-    ?? remote?.videoTrack;
-  if (!track || typeof (track as MediaStreamTrack).kind !== "string") throw new Error("V3 didn't return video.");
-  return track as MediaStreamTrack;
+  if (!remote?.videoTrack) throw new Error("V3 didn't return video.");
+  view.track = remote.videoTrack;
+  return view.videoElement as HTMLVideoElement;
 }
 
 // ---------------------------------------------------------------------------
@@ -278,9 +279,9 @@ function loadScript(src: string): Promise<void> {
   });
 }
 
-async function startVidu(session: RzSession, camTrack: MediaStreamTrack,
+async function startVidu(session: RzSession, camTrack: MediaStreamTrack, mount: HTMLElement,
                          cleanups: Array<() => void | Promise<void>>, setStatus: (s: string) => void)
-                         : Promise<MediaStreamTrack> {
+                         : Promise<HTMLVideoElement> {
   await loadScript(ALIRTC_SRC);
   const connId = crypto.randomUUID();
   const url = `${session.ws_url}?live_id=${session.live_id}&conn_id=${connId}&client_secret=${encodeURIComponent(session.client_secret || "")}`;
@@ -326,15 +327,18 @@ async function startVidu(session: RzSession, camTrack: MediaStreamTrack,
   cleanups.push(async () => { try { await engine.leaveChannel(); } catch { /* */ } try { engine.destroy(); } catch { /* */ } });
   const rtc = session.rtc || {};
   const outEl = document.createElement("video");
-  outEl.muted = true; outEl.playsInline = true;
-  const got = new Promise<MediaStreamTrack>((res, rej) => {
+  outEl.muted = true; outEl.playsInline = true; outEl.autoplay = true;
+  outEl.style.cssText = "width:100%;height:100%;object-fit:contain;display:block";
+  mount.appendChild(outEl);
+  cleanups.push(() => outEl.remove());
+  const got = new Promise<HTMLVideoElement>((res, rej) => {
     const t = setTimeout(() => rej(new Error("V2 didn't return video in time.")), 45000);
     engine.on("videoSubscribeStateChanged", (uid: string, _o: number, n: number) => {
       if (String(uid) !== String(session.render_uid) || n !== 3) return;
       engine.setRemoteViewConfig(outEl, session.render_uid, 1);
       const poll = setInterval(() => {
         const tr = (outEl.srcObject as MediaStream | null)?.getVideoTracks()[0];
-        if (tr) { clearInterval(poll); clearTimeout(t); res(tr); }
+        if (tr) { clearInterval(poll); clearTimeout(t); res(outEl); }
       }, 200);
     });
   });

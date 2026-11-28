@@ -619,7 +619,7 @@ class Pipeline:
         in seconds and would defeat the point of the license entirely."""
         if not watermark:
             return
-        text = "AI-GENERATED — APEX CAM"
+        text = "AI-GENERATED — REALZ TWO"
         h, w = img.shape[:2]
         scale = max(w / 1280, 0.5)
         (tw, th), _ = cv2.getTextSize(text, cv2.FONT_HERSHEY_SIMPLEX, 0.7 * scale, 2)
