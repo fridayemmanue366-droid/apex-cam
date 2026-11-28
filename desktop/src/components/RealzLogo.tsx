@@ -1,11 +1,13 @@
-// Realz Two logo mark: the same artwork as the Windows icon (owner, 2026-11-28):
-// dark navy tile, bold white "R" slashed by a blue thunderbolt, glowing blue "2".
-import realzIcon from "../assets/realz-icon.png";
+// Realz Two in-app mark (owner, 2026-11-28): the white ✦ star inside the app.
+// The thunder "R2" artwork is ONLY the Windows taskbar/window icon (realz.ico).
 
 export function RealzLogoMark({ size = 36 }: { size?: number }) {
   return (
-    <img src={realzIcon} width={size} height={size} alt="Realz Two"
-         style={{ display: "inline-block", verticalAlign: "middle" }} draggable={false} />
+    <span aria-label="Realz Two" role="img"
+          style={{ display: "inline-block", verticalAlign: "middle", color: "#FFFFFF",
+                   fontSize: size, lineHeight: 1, textShadow: "0 0 10px rgba(80,150,255,0.55)" }}>
+      ✦
+    </span>
   );
 }
 
