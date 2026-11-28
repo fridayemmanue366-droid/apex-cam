@@ -50,15 +50,12 @@ interface ModelDef {
 // Add a new model here ONLY once it's actually wired, verified, and (per the
 // design decision) has its own independent reference photo + prompt — not a
 // slot shared with another model. Today there is exactly one.
+// Owner decision (2026-11-27): Apex Pro is Lucy Realtime only. Apex Image,
+// Lucy Restyle and Voice Note are removed (step 1: hidden here; their code is
+// still in this file until step 2 deletes it once the owner is happy).
 const MODELS: ModelDef[] = [
   { id: "lucy-realtime", name: "Lucy Realtime", icon: "🎥",
     tag: "Live face, body & scene", status: "available" },
-  { id: "lucy-image", name: "Apex Image", icon: "🖼️",
-    tag: "Edit or create any photo", status: "available" },
-  { id: "lucy-restyle", name: "Lucy Restyle", icon: "🎨",
-    tag: "Restyle a recorded video", status: "available" },
-  { id: "voice-note", name: "Voice Note", icon: "🎙️",
-    tag: "Clone a voice, type a message, get an audio file", status: "available" },
 ];
 
 // Ready-made faces to test Lucy Realtime with, no upload needed. Every one
@@ -499,9 +496,6 @@ export function ProTab({ onExit }: { onExit: () => void }) {
           <span className="pro-pill" title={`$${perSec.toFixed(2)}/sec`}>
             ◈ {clock(secsLeft)}{pro.enabled && pro.live ? " ⏱" : ""}
           </span>
-          <span className="pro-pill" title="Same balance, shown as Image/Voice Note credits">
-            {account.credits} credit{account.credits === 1 ? "" : "s"}
-          </span>
           {account.licensed ? (
             <span className="pro-pill ok" title="Lucy Realtime and local face swap output has no watermark">
               ✓ No watermark
@@ -527,7 +521,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
           margin: "0 24px 14px", padding: "12px 16px", borderRadius: 10,
           background: "rgba(230,102,102,0.12)", border: "1px solid rgba(230,102,102,0.4)",
         }}>
-          <strong style={{ color: "#e66" }}>⚠ GO LIVE, Apex Image and Voice Note are paused</strong>
+          <strong style={{ color: "#e66" }}>⚠ GO LIVE is paused</strong>
           <p className="pro-muted" style={{ margin: "6px 0 0" }}>{rates.cloud_paused_message}</p>
         </div>
       )}
@@ -588,9 +582,6 @@ export function ProTab({ onExit }: { onExit: () => void }) {
                       <div className="pro-pack-alt">≈ {p.currency === "NGN" ? "₦" : ""}{p.charge.toLocaleString()}</div>
                     ) : (
                       chargeLabel(p.minutes) && <div className="pro-pack-alt">≈ {chargeLabel(p.minutes)}</div>
-                    )}
-                    {p.credits != null && (
-                      <div className="pro-pack-alt">≈ {p.credits} credit{p.credits === 1 ? "" : "s"}</div>
                     )}
                     <button type="button" className="pro-chip" onClick={() => buy(p.minutes)}>Buy</button>
                   </div>
