@@ -76,7 +76,10 @@ export interface RzSession {
   render_uid?: string;
   ws_url?: string;
 }
-export interface Pkg { minutes: number; usd: number; charge: number; currency: string; credits: number }
+export interface Pkg {
+  bonus?: number;
+  pay_charge?: number;
+  pay_currency?: string; minutes: number; usd: number; charge: number; currency: string; credits: number }
 export interface SubStatus {
   active: boolean; trial: boolean; ever_paid: boolean; until: number; days_left: number;
   price_ngn: number; price_usd: number; currency: string; sub_days: number; licensed: boolean;

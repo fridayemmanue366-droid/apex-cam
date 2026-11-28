@@ -47,9 +47,16 @@ def packages() -> list[dict]:
     # in the other unit — so someone who thinks in Image/Voice-Note credits
     # can see what a minutes package is worth without doing the math
     # themselves (owner request, 2026-09-16).
-    return [{"minutes": m, "usd": usd_price(m), "charge": charge_amount(m),
-             "currency": currency(), "credits": credits_available(m * 60.0)}
-            for m in PACKAGES]
+    # Realz Two: dollar packages; `minutes` = wallet minutes incl. bonus (what
+    # /pay/start takes), `bonus` = free extra share. The app turns the wallet
+    # into "≈ minutes on V1/V2/V3" with /studio/pricing's per-engine rates.
+    from app.pricing import package_list
+    return [{"minutes": p["minutes"], "usd": usd_price(p["minutes"]), "charge": charge_amount(p["minutes"]),
+             "currency": currency(), "credits": credits_available(p["minutes"] * 60.0),
+             "bonus": p["bonus"],
+             # What Flutterwave actually charges (NGN by default) — shown under the $ price.
+             "pay_charge": pay_charge_amount(p["minutes"]), "pay_currency": pay_currency()}
+            for p in package_list()]
 
 
 class Buy(BaseModel):

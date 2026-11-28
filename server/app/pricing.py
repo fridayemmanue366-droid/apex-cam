@@ -97,7 +97,34 @@ DEFAULT_MODE_MARGIN = {"video": 3.26, "restyle": 4.35, "cloud_voice": 4.0,
 # desktop app's Credits tab and the mobile Voice Note page's "Buy credit"
 # card (both read /pay/packages), so this one list is the single source of
 # truth for either.
-PACKAGES = [1, 5]
+PACKAGES = [1, 5]   # legacy minute packages (pre-Realz Two) — kept only for old apps' requests
+
+# Realz Two (owner, 2026-11-28): five DOLLAR packages instead of minutes, because
+# each cloud engine burns the wallet at its own speed. (usd price, bonus share).
+# Bonuses kept small: V1 (Lucy) only earns ~20%, a big bonus would lose money on it.
+PACKAGES_USD = [(10.0, 0.0), (20.0, 0.0), (30.0, 0.0), (50.0, 0.05), (100.0, 0.10)]
+
+
+def package_list() -> list[dict]:
+    """Each package as wallet minutes (V1-equivalent, bonus included) + its exact price."""
+    per_min = sell_usd_per_min()
+    out = []
+    for usd, bonus in PACKAGES_USD:
+        out.append({"usd": usd, "bonus": bonus,
+                    "minutes": round(usd / per_min * (1 + bonus), 4) if per_min > 0 else 0.0})
+    return out
+
+
+def package_minutes() -> list[float]:
+    return [p["minutes"] for p in package_list()]
+
+
+def _package_usd(minutes: float) -> float | None:
+    """The exact price of the package with these wallet minutes (bonus is free)."""
+    for p in package_list():
+        if abs(p["minutes"] - minutes) < 0.01:
+            return p["usd"]
+    return None
 
 # Owner decision (2026-09-16): show/charge in USD, not NGN. This is now a
 # live DB setting (currency(), below), not a fixed constant — changeable
@@ -270,7 +297,11 @@ def sell_usd_per_min() -> float:
 
 
 def usd_price(minutes: float) -> float:
-    """Display price in USD (what we sell the minutes for)."""
+    """Display price in USD (what we sell the minutes for). A Realz Two package is
+    sold at its own round price (its bonus minutes are free)."""
+    pkg = _package_usd(minutes)
+    if pkg is not None:
+        return pkg
     return round(minutes * sell_usd_per_min(), 2)
 
 
@@ -507,6 +538,6 @@ def pricing_snapshot() -> dict:
              # mislabeled as the active currency.
              "cost": round(m * cost_min * eff, 2) if currency() == "NGN" else round(m * cost_min, 2),
              "profit": round(charge_amount(m) - (m * cost_min * eff if currency() == "NGN" else m * cost_min), 2)}
-            for m in PACKAGES
+            for m in package_minutes()
         ],
     }

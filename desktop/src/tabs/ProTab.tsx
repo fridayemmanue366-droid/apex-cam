@@ -7,6 +7,7 @@ import { WatermarkNoticeModal } from "../components/WatermarkNoticeModal";
 import { CloudPausedModal } from "../components/CloudPausedModal";
 import { SafeSharePicker, type PickerHandle } from "../components/SafeSharePicker";
 import { RealzLive } from "../components/RealzLive";
+import { RealzCredits } from "../components/RealzCredits";
 import { usePipeline } from "../context/PipelineContext";
 import {
   MIN_REFERENCE_S,
@@ -136,6 +137,11 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   const [pro, setPro] = useState<ProStatus | null>(null);
   const [entered, setEntered] = useState(false);
   const [modelId, setModelId] = useState<string>(MODELS[0].id);
+  // Owner: ONLY the Credits page opens at its top (the shared <main className="content">
+  // otherwise keeps the previous page's scroll position).
+  useEffect(() => {
+    if (modelId === "credits") document.querySelector("main.content")?.scrollTo({ top: 0 });
+  }, [modelId]);
   const [sub, setSub] = useState<SubPage>("playground");
   const [prompt, setPrompt] = useState("");
   const [engineVersion, setEngineVersion] = useState("…");
@@ -208,13 +214,6 @@ export function ProTab({ onExit }: { onExit: () => void }) {
     api.getVoiceParams().then((p) => setVoice(p.pitch)).catch(() => undefined);
   }, []);
 
-  const usdLabel = (min: number) =>
-    pricing ? `$${(min * pricing.usd_per_minute).toLocaleString(undefined, { maximumFractionDigits: 2 })}` : "…";
-  const chargeLabel = (min: number) => {
-    if (!pricing || pricing.charge_currency === "USD") return "";
-    const sym = pricing.charge_currency === "NGN" ? "₦" : "";
-    return `${sym}${Math.round(min * pricing.charge_per_minute).toLocaleString()}`;
-  };
 
   // Poll the balance + engine status while inside the universe. A 401 here
   // means the token just went stale (call() already cleared it) — drop
@@ -567,35 +566,10 @@ export function ProTab({ onExit }: { onExit: () => void }) {
 
           {modelId === "credits" ? (
             <>
-              <div className="pro-card">
-                <h3>Minutes — buy a package</h3>
-                <p className="pro-muted">
-                  Realz Two Server runs on prepaid minutes shared across every model. Minutes burn per
-                  second only while you're live ({`$${perSec.toFixed(2)}/sec`}), and leftovers
-                  stay for next time.
-                </p>
-                {buyErr && <p className="error">{buyErr}</p>}
-              </div>
-              {pkgs.length === 0 && <p className="pro-muted">Loading packages…</p>}
-              <div className="pro-packages">
-                {pkgs.map((p) => (
-                  <div key={p.minutes} className="pro-pack">
-                    <div className="pro-pack-min">{p.minutes}<span> min</span></div>
-                    <div className="pro-pack-price">{p.usd ? `$${p.usd.toFixed(2)}` : usdLabel(p.minutes)}</div>
-                    {/* Only show a second-currency line when the charge is actually in a
-                        DIFFERENT currency than the USD price above (e.g. NGN) — when
-                        currency is USD, `charge` IS `usd`, so showing it again with a
-                        currency symbol would be redundant/wrong (was hardcoded ₦
-                        regardless of what currency was actually active). */}
-                    {p.charge && p.currency !== "USD" ? (
-                      <div className="pro-pack-alt">≈ {p.currency === "NGN" ? "₦" : ""}{p.charge.toLocaleString()}</div>
-                    ) : (
-                      chargeLabel(p.minutes) && <div className="pro-pack-alt">≈ {chargeLabel(p.minutes)}</div>
-                    )}
-                    <button type="button" className="pro-chip" onClick={() => buy(p.minutes)}>Buy</button>
-                  </div>
-                ))}
-              </div>
+              {/* Realz Two credits (owner, 2026-11-28): money-value packages, dollars on
+                  top and naira underneath, with how long each lasts on every engine —
+                  one wallet, each engine burns it at its own speed. */}
+              <RealzCredits pkgs={pkgs} account={account} rates={rates} buy={buy} buyErr={buyErr} />
             </>
           ) : model.id === "rz-v2" || model.id === "rz-v3" ? (
             // V2/V3: self-contained page (own photo, session and meter). Switching
