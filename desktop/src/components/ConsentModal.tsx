@@ -54,8 +54,8 @@ export function ConsentModal({ onAccept }: { onAccept: () => void }) {
 
         <label className="check-row">
           <input type="checkbox" checked={checked} onChange={(e) => setChecked(e.target.checked)} />
-          I agree to the Terms of Use, Acceptable-Use Policy and Privacy Policy, and I will use Apex
-          Cam responsibly.
+          I agree to the Terms of Use, Acceptable-Use Policy and Privacy Policy, and I will use Realz
+          Two responsibly.
         </label>
 
         <div className="consent-links">

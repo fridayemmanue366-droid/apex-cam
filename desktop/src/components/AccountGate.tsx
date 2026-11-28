@@ -136,7 +136,7 @@ function AuthCard({ onDone }: { onDone: () => void }) {
 
   return (
     <div className="gate-card">
-      <h2>{mode === "register" ? "Unlock Apex Cam" : "Welcome back"}</h2>
+      <h2>{mode === "register" ? "Unlock Realz Two" : "Welcome back"}</h2>
       <p>
         {mode === "register"
           ? "Create an account — your 1-day free trial starts right away."

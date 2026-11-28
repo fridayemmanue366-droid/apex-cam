@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { cloud } from "../api/cloud";
+import { RealzLogoMark } from "./RealzLogo";
 
 // Sign in / create an Apex Pro account. Credits live on our server (tied to this
 // account), so the balance follows the user across machines and can't be edited
@@ -24,7 +25,7 @@ export function ProAuth({ onSignedIn, onExit }: { onSignedIn: (email: string) =>
   return (
     <div className="pro">
       <div className="pro-hero">
-        <span className="pro-crown">✦</span>
+        <RealzLogoMark size={46} />
         <div>
           <h1 className="pro-title">REALZ&nbsp;TWO&nbsp;SERVER</h1>
           <p className="pro-sub">Sign in to use the cloud studio.</p>

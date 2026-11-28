@@ -49,20 +49,20 @@ export function StreamingTab() {
         {vcamError && <p className="error">{vcamError}</p>}
         <p className="muted">
           Going live starts the AI engine (if needed) and publishes its output as a standard
-          system camera called <strong>“Apex Cam”</strong>. The camera driver installs with Apex
-          Cam — no OBS needed. If you see a driver error above, re-run the Apex Cam installer and
-          keep the “Install the Apex Cam virtual camera” option ticked.
+          system camera — Realz Two's virtual camera, listed in your apps as <strong>“Apex Cam”</strong>.
+          The camera driver installs with Realz Two — no OBS needed. If you see a driver error above,
+          re-run the Realz Two installer and keep the virtual camera option ticked.
         </p>
         <p className="muted">
-          <strong>Privacy by design:</strong> the virtual devices carry only the processed Apex Cam
+          <strong>Privacy by design:</strong> the virtual devices carry only the processed Realz Two
           output. Your raw camera feed is never exposed to WhatsApp, Telegram, Zoom, YouCam, or any
           other app.
         </p>
       </section>
 
       <section className="panel">
-        <h3>Selecting Apex Cam in your apps</h3>
-        <p className="muted">In each app's camera list, pick <strong>“Apex Cam”</strong>.</p>
+        <h3>Selecting Realz Two in your apps</h3>
+        <p className="muted">In each app's camera list, pick <strong>“Apex Cam”</strong> — that's Realz Two's camera.</p>
         <ul className="list">
           <li><strong>Zoom</strong> — Settings → Video → Camera → “Apex Cam”.</li>
           <li><strong>YouCam</strong> — camera/source list → “Apex Cam”.</li>
@@ -78,8 +78,8 @@ export function StreamingTab() {
           Audio tab.
         </p>
         <p className="muted">
-          While Apex Cam is live, pick the virtual camera device in the app's camera list. The
-          device is provided through standard OS camera interfaces only — Apex Cam never hooks
+          While Realz Two is live, pick the virtual camera device in the app's camera list. The
+          device is provided through standard OS camera interfaces only — Realz Two never hooks
           into or reverse-engineers specific apps.
         </p>
       </section>

@@ -10,6 +10,7 @@ import { PipelineProvider } from "./context/PipelineContext";
 import { ProTab } from "./tabs/ProTab";
 import { ModelsBanner } from "./components/ModelsBanner";
 import { RealzHome, type RealzMode } from "./components/RealzHome";
+import { RealzLogoMark } from "./components/RealzLogo";
 
 export function App() {
   const [active, setActive] = useState<TabName>("Home");
@@ -50,7 +51,7 @@ export function App() {
         {!inPro && (
           <nav className="sidebar">
             <button type="button" className="rz-back" onClick={goHome} title="Back to the Realz Two home screen">
-              ← Realz&nbsp;Two
+              ← <RealzLogoMark size={24} /> Realz&nbsp;Two
             </button>
             <div className="nav-scroll">
               {/* The cloud section is reached from the Realz Two home screen, not from here. */}

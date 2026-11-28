@@ -4,6 +4,8 @@
 // (Cloud = the existing Apex Pro / Lucy flow; Local = the existing GPU face swap
 // tabs), so nothing that already works is touched by this screen.
 
+import { RealzLogo } from "./RealzLogo";
+
 export type RealzMode = "home" | "cloud" | "local";
 
 interface CardDef {
@@ -55,7 +57,7 @@ export function RealzHome({ onOpen }: { onOpen: (mode: Exclude<RealzMode, "home"
   return (
     <div className="rz-home">
       <header className="rz-top">
-        <div className="rz-logo"><span className="rz-logo-mark">R2</span> Realz Two <span className="rz-logo-cam">CAM</span></div>
+        <div className="rz-logo"><RealzLogo size={38} /> <span className="rz-logo-cam">CAM</span></div>
       </header>
       <div className="rz-intro">
         <h1>Choose how you want to transform</h1>

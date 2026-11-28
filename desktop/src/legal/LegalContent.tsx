@@ -1,13 +1,13 @@
 // Legal / policy documents shown in the app (welcome lightbox + Settings).
 //
-// DEVELOPER NOTE: these are solid, standard drafts written for Apex Cam's actual
+// DEVELOPER NOTE: these are solid, standard drafts written for Realz Two's actual
 // data flow (local processing on-device; Apex Pro sends media to our server and
 // Decart; Flutterwave handles payments). Before you sell to the public, have a
 // lawyer review them and fill in the operator/contact/jurisdiction below.
 import type { ReactNode } from "react";
 
 // —— fill these in with your real details before public launch ——
-export const OPERATOR = "Apex Cam";                 // your legal/business name
+export const OPERATOR = "Realz Two";                 // your legal/business name
 export const CONTACT_EMAIL = "support@apexcam.app"; // your support email
 export const JURISDICTION = "the Federal Republic of Nigeria";
 export const UPDATED = "12 July 2026";
@@ -36,12 +36,12 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
         <p className="legal-updated">Last updated: {UPDATED}</p>
         <p>
           These Terms of Use (“Terms”) are an agreement between you and {OPERATOR} (“we”, “us”)
-          governing your use of the Apex Cam application and related services (the “Service”). By
-          installing or using Apex Cam you accept these Terms. If you do not agree, do not use the
+          governing your use of the Realz Two application and related services (the “Service”). By
+          installing or using Realz Two you accept these Terms. If you do not agree, do not use the
           Service.
         </p>
 
-        <h4>1. Who can use Apex Cam</h4>
+        <h4>1. Who can use Realz Two</h4>
         <p>
           You must be at least 18 years old and legally able to enter into this agreement. You are
           responsible for complying with all laws that apply to you.
@@ -61,7 +61,7 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
             are not charged automatically.
           </li>
           <li>
-            Apex Pro (cloud features) runs on <strong>prepaid credits</strong> you purchase in
+            Realz Two Server (cloud features) runs on <strong>prepaid credits</strong> you purchase in
             advance. Credits are consumed as you use paid features.
           </li>
           <li>
@@ -76,7 +76,7 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
 
         <h4>4. Acceptable use</h4>
         <p>
-          Your use of Apex Cam is subject to our Acceptable-Use Policy. In short, Apex Cam is a
+          Your use of Realz Two is subject to our Acceptable-Use Policy. In short, Realz Two is a
           creative tool for streaming, content creation and entertainment — <strong>never</strong>{" "}
           for scams, fraud, deception, impersonating real people, or anything illegal.
         </p>
@@ -86,7 +86,7 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
           You keep ownership of the images, video and audio you provide. You grant us a limited
           licence to process that content solely to provide the Service (for example, sending it to
           our AI processing partner for cloud features). You are solely responsible for the content
-          you create with Apex Cam and how you use it, including disclosing that content is
+          you create with Realz Two and how you use it, including disclosing that content is
           AI-generated where the law requires.
         </p>
 
@@ -148,13 +148,13 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
       <>
         <p className="legal-updated">Last updated: {UPDATED}</p>
         <p>
-          Apex Cam is built for <strong>streamers, content creators, video callers, and
+          Realz Two is built for <strong>streamers, content creators, video callers, and
           entertainment</strong> — a creative tool to change how you look and sound in real time.
           This policy explains what is and isn’t allowed. Breaking it can lead to suspension,
           termination, and reporting to the authorities.
         </p>
 
-        <h4>✅ What Apex Cam is for</h4>
+        <h4>✅ What Realz Two is for</h4>
         <ul>
           <li>Live streaming, video content, and social media.</li>
           <li>Fun and creative video calls where people understand it’s a creative effect.</li>
@@ -200,7 +200,7 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
 
         <h4>Reporting misuse</h4>
         <p>
-          If someone uses Apex Cam to impersonate or harm you, contact {CONTACT_EMAIL}. Confirmed
+          If someone uses Realz Two to impersonate or harm you, contact {CONTACT_EMAIL}. Confirmed
           misuse leads to blocking and restriction.
         </p>
       </>
@@ -213,7 +213,7 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
       <>
         <p className="legal-updated">Last updated: {UPDATED}</p>
         <p>
-          This Privacy Policy explains what {OPERATOR} collects when you use Apex Cam, and how we use
+          This Privacy Policy explains what {OPERATOR} collects when you use Realz Two, and how we use
           and protect it.
         </p>
 
@@ -228,7 +228,7 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
             your credit balance, and payment references (not card numbers).
           </li>
           <li>
-            <strong>Content you submit to cloud features</strong> — when you use Apex Pro, the
+            <strong>Content you submit to cloud features</strong> — when you use Realz Two Server, the
             images, video, or audio you upload are sent to our server and our AI partner to produce
             your result.
           </li>
@@ -287,7 +287,7 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
         </p>
 
         <h4>Children</h4>
-        <p>Apex Cam is not intended for anyone under 18.</p>
+        <p>Realz Two is not intended for anyone under 18.</p>
 
         <h4>Changes</h4>
         <p>We may update this policy and will show the new “last updated” date here.</p>
@@ -304,7 +304,7 @@ export const LEGAL_DOCS: Record<DocId, LegalDoc> = {
       <>
         <p className="legal-updated">Last updated: {UPDATED}</p>
         <p>
-          Apex Cam is a desktop application. Rather than advertising cookies, it stores a small
+          Realz Two is a desktop application. Rather than advertising cookies, it stores a small
           amount of data on your own device so the app can work. This policy explains what and why.
         </p>
 

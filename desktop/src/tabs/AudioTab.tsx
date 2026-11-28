@@ -43,7 +43,7 @@ export function AudioTab() {
   const [refSeconds, setRefSeconds] = useState(0);
   const [refUrl, setRefUrl] = useState<string | null>(null);
   const [recording, setRecording] = useState(false);
-  const clipPicker = useRef<PickerHandle>(null);   // voice clips come from SafeShare on the desktop
+  const clipPicker = useRef<PickerHandle>(null);   // opens the normal file explorer
   const [recordSeconds, setRecordSeconds] = useState(0);
   const micRef = useRef<MicRecorder | null>(null);
   const recordTimerRef = useRef<number | null>(null);
@@ -376,7 +376,7 @@ export function AudioTab() {
           <span className="muted">or</span>
           <button type="button" className="btn" disabled={!!cloudVoice?.enabled}
                   onClick={() => clipPicker.current?.click()}>
-            📁 Choose a clip from SafeShare
+            📁 Upload a clip
           </button>
           <SafeSharePicker ref={clipPicker} kind="audio" onPick={uploadReference} />
         </div>

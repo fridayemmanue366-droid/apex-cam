@@ -193,7 +193,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
         <div className="rz-live-panel">
           <div className="rz-live-label">Reference photo — who you become</div>
           <div className="rz-live-ref" onClick={() => phase === "idle" && picker.current?.click()}>
-            {refUrl ? <img src={refUrl} alt="" /> : <span>＋ Choose a photo from SafeShare</span>}
+            {refUrl ? <img src={refUrl} alt="" /> : <span>＋ Choose a photo</span>}
           </div>
           <SafeSharePicker ref={picker} kind="image" onPick={pickRef} />
           <p className="muted">A clear, front-facing photo with a plain background works best.</p>
@@ -221,7 +221,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
           {err && <p className="error" style={{ marginTop: 12 }}>{err}</p>}
           <p className="muted" style={{ marginTop: 12 }}>
             Billing starts when you press GO LIVE and stops when you press Stop. Your output goes to the
-            “Apex Cam” virtual camera — pick it in WhatsApp, Zoom, OBS and more.
+            virtual camera — pick “Apex Cam” (Realz Two's camera) in WhatsApp, Zoom, OBS and more.
           </p>
         </div>
 

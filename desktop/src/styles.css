@@ -820,3 +820,10 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 .rz-pack-ribbon { font-size: 14px !important; padding: 5px 14px !important; letter-spacing: 0.3px; }
 .rz-pack-bonus-line { font-size: 13px; color: #8fb4ff; margin: -6px 0 12px; }
 .rz-pack-bonus-line b { color: #fff; }
+
+/* Realz Two brand (logo mark + wordmark) */
+.rz-brand { display: inline-flex; align-items: center; gap: 10px; }
+.rz-brand svg { filter: drop-shadow(0 4px 14px rgba(47,107,255,0.55)); }
+.rz-brand-word { font-weight: 900; letter-spacing: 2px; font-size: 18px; color: #fff; }
+.rz-brand-two { margin-left: 6px; background: linear-gradient(90deg, #6aa0ff, #00d2ff);
+  -webkit-background-clip: text; background-clip: text; color: transparent; }

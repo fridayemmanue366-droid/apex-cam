@@ -17,6 +17,7 @@ import {
   rms,
 } from "../lib/audioRecorder";
 import frontendVersionTxt from "../../public/frontend-version.txt?raw";
+import { RealzLogoMark } from "../components/RealzLogo";
 
 // Apex Pro — its OWN universe, separate from local Apex Cam: its own sign-in,
 // its own pay-per-call credits, its own cloud engine (currently Lucy Realtime,
@@ -447,7 +448,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
     return (
       <div className="pro">
         <div className="pro-hero">
-          <span className="pro-crown">✦</span>
+          <RealzLogoMark size={46} />
           <div>
             <h1 className="pro-title">REALZ&nbsp;TWO&nbsp;SERVER</h1>
             <p className="pro-sub">The cloud studio — photorealistic, whole-body, any angle.</p>
@@ -492,7 +493,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
         )
       )}
       <div className="pro-hero">
-        <span className="pro-crown">✦</span>
+        <RealzLogoMark size={46} />
         <div>
           <h1 className="pro-title">REALZ&nbsp;TWO&nbsp;SERVER</h1>
           <p className="pro-sub">Cloud studio · pay-per-minute · photorealistic full-cam persona</p>
@@ -1028,7 +1029,7 @@ function LucyImagePlayground(props: {
           </div>
           {resultUrl && (
             <div className="row preset-row" style={{ marginTop: 10 }}>
-              <a className="pro-chip pro-dl" href={resultUrl} download="apex-lucy-image.png">⬇ Download</a>
+              <a className="pro-chip pro-dl" href={resultUrl} download="realz-two-image.png">⬇ Download</a>
               <button type="button" className="pro-chip" onClick={useAsLiveCharacter} disabled={usedAsLive}>
                 {usedAsLive ? "✓ Set as Live Character" : "→ Use as Live Character"}
               </button>
@@ -1313,7 +1314,7 @@ function RestylePlayground(props: {
           )}
           {resultUrl && (
             <div className="row preset-row" style={{ marginTop: 10 }}>
-              <a className="pro-chip pro-dl" href={resultUrl} download="apex-restyle.mp4">⬇ Download</a>
+              <a className="pro-chip pro-dl" href={resultUrl} download="realz-two-restyle.mp4">⬇ Download</a>
             </div>
           )}
         </div>
@@ -1386,7 +1387,7 @@ function RestylePrivacy() {
 function VoiceNotePlayground(props: { account: Account; refreshAccount: () => void }) {
   const { account, refreshAccount } = props;
   const micRef = useRef<MicRecorder | null>(null);
-  // Desktop voice clips come from SafeShare (owner 2026-10-13); only the
+  // Voice clip upload (normal file explorer since 2026-11-28; was SafeShare); the
   // mobile /voicenote web page keeps the phone's own library.
   const clipPicker = useRef<PickerHandle>(null);
   const recordTimerRef = useRef<number | null>(null);
@@ -1523,7 +1524,7 @@ function VoiceNotePlayground(props: { account: Account; refreshAccount: () => vo
             <span className="pro-muted">or</span>
             <button type="button" className="pro-chip" disabled={busy}
                     onClick={() => clipPicker.current?.click()}>
-              📁 Choose a clip from SafeShare
+              📁 Upload a clip
             </button>
             <SafeSharePicker ref={clipPicker} kind="audio" onPick={uploadReference} />
           </div>
@@ -1559,7 +1560,7 @@ function VoiceNotePlayground(props: { account: Account; refreshAccount: () => vo
           </div>
           {resultUrl && (
             <div className="row preset-row" style={{ marginTop: 10 }}>
-              <a className="pro-chip pro-dl" href={resultUrl} download="apex-voice-note.ogg">⬇ Download</a>
+              <a className="pro-chip pro-dl" href={resultUrl} download="realz-two-voice-note.ogg">⬇ Download</a>
             </div>
           )}
         </div>

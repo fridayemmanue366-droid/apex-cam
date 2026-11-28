@@ -21,7 +21,7 @@ export function FaceTab() {
   const [enhancers, setEnhancers] = useState<string[]>([]);
   const [enhancer, setEnhancerState] = useState("none");
   const [skinMatch, setSkinMatch] = useState(0.9);
-  const fileRef = useRef<PickerHandle>(null);   // photos come from SafeShare only
+  const fileRef = useRef<PickerHandle>(null);   // opens the normal file explorer
   const { active, faces } = usePipeline();
 
   useEffect(() => {

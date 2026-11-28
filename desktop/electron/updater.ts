@@ -67,7 +67,7 @@ export async function checkForUpdate(win: BrowserWindow | null, silent = false) 
       defaultId: 0,
       cancelId: 1,
       title: "Update available",
-      message: `Apex Cam ${m.version} is ready to install`,
+      message: `Realz Two ${m.version} is ready to install`,
       detail: m.notes || "The update installs in a few seconds and reopens the app.",
     };
     const { response } = win

@@ -164,7 +164,7 @@ export function RecordingTab() {
         </div>
         {lastFile && <p className="muted">Saved to Downloads: {lastFile}</p>}
         <p className="muted">
-          Captures the Apex Cam output pane (AI-GENERATED label always included) as WebM.
+          Captures the Realz Two output pane (AI-GENERATED label always included) as WebM.
           Recording stops automatically if the camera or AI engine is turned off.
         </p>
       </section>

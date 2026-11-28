@@ -35,7 +35,7 @@ export function CameraTab() {
   const [sharpen, setSharpen] = useState(0);
   const [beauty, setBeauty] = useState(0);
   const [bg, setBg] = useState<BackgroundSettings | null>(null);
-  const bgFileRef = useRef<PickerHandle>(null);   // background photos come from SafeShare only
+  const bgFileRef = useRef<PickerHandle>(null);   // opens the normal file explorer
   // AI-engine camera picker (the backend/OpenCV device that feeds the face swap
   // and Lucy — separate from the browser-preview "Device" dropdown above).
   const [aiCameras, setAiCameras] = useState<CameraInfo[]>([]);
