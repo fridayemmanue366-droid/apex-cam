@@ -132,7 +132,10 @@ function killBackend() {
 
 function appIcon(): string | undefined {
   // Bundle: resources/app/apexcam.ico; dev: desktop/build/apexcam.ico.
+  // Realz Two icon (realz.ico) first; the old apexcam.ico is the fallback.
   for (const p of [
+    path.join(__dirname, "..", "realz.ico"),
+    path.join(__dirname, "..", "build", "realz.ico"),
     path.join(__dirname, "..", "apexcam.ico"),
     path.join(__dirname, "..", "build", "apexcam.ico"),
   ]) {
