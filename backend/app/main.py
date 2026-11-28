@@ -13,6 +13,7 @@ from app import __version__
 from app.api.routes import (
     audio,
     background,
+    cloud_feed,
     face,
     models,
     pipeline as pipeline_routes,
@@ -63,6 +64,7 @@ def create_app() -> FastAPI:
     app.include_router(background.router)
     app.include_router(pro.router)
     app.include_router(safeshare_files.router)
+    app.include_router(cloud_feed.router)
     return app
 
 

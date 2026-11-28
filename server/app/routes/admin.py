@@ -138,6 +138,8 @@ def pricing_admin(key: str = Form(...),
                   margin_video: float | None = Form(None),
                   margin_restyle: float | None = Form(None),
                   margin_cloud_voice: float | None = Form(None),
+                  margin_rz_v2: float | None = Form(None),
+                  margin_rz_v3: float | None = Form(None),
                   credit_usd: float | None = Form(None),
                   voicenote_credits_per_block: int | None = Form(None),
                   voicenote_chars_per_block: int | None = Form(None),
@@ -160,7 +162,8 @@ def pricing_admin(key: str = Form(...),
             raise HTTPException(400, "margin must be between 1.0 and 5.0")
         db.set_setting("pricing_margin", str(margin))
     for mode, val in (("video", margin_video), ("restyle", margin_restyle),
-                     ("cloud_voice", margin_cloud_voice)):
+                     ("cloud_voice", margin_cloud_voice), ("rz_v2", margin_rz_v2),
+                     ("rz_v3", margin_rz_v3)):
         if val is not None:
             if val < 1.0 or val > 10.0:
                 raise HTTPException(400, f"margin_{mode} must be between 1.0 and 10.0")
@@ -775,7 +778,8 @@ let currentCurrency = 'NGN';
 const money = n => currentCurrency==='USD'
   ? '$'+Number(n).toFixed(2)
   : '₦'+Math.round(n).toLocaleString();
-const MODE_LABELS = {video:'Lucy Video', restyle:'Lucy Restyle', cloud_voice:'Cloud Voice'};
+const MODE_LABELS = {video:'Lucy Video', restyle:'Lucy Restyle', cloud_voice:'Cloud Voice',
+  rz_v2:'Realz Two V2 (Vidu S2)', rz_v3:'Realz Two V3 (Xmax X2.1)'};
 function renderPricing(p){
   currentCurrency = p.currency;
   const active = document.activeElement;
@@ -818,7 +822,7 @@ function renderPricing(p){
     stat(p.voicenote_chars_per_block+' chars', 'per block', 'blue') +
     stat(money(p.voicenote_charge_per_block), 'customer pays / block', 'blue') +
     stat(p.voicenote_profit_pct+'%', 'your profit', 'green');
-  $('modeRows').innerHTML = ['video','restyle','cloud_voice'].map(m => {
+  $('modeRows').innerHTML = ['rz_v2','rz_v3','video','restyle','cloud_voice'].map(m => {
     const d = p.modes[m], id = 'margin_'+m;
     return '<tr><td>'+MODE_LABELS[m]+'</td><td class="right muted">$'+d.cost_usd_per_sec+'</td>'+
       '<td class="right"><input id="'+id+'" type="number" min="1" max="10" step="0.05" '+

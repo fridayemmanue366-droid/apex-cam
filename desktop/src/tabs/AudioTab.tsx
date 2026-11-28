@@ -169,11 +169,11 @@ export function AudioTab() {
       return;
     }
     if (!signedIn()) {
-      setCloudErr("Sign in on the Apex Pro tab first — cloud voice is a Pro feature.");
+      setCloudErr("Sign in on the Realz Two Server tab first — cloud voice is a Pro feature.");
       return;
     }
     if ((account?.credit_seconds ?? 0) <= 0) {
-      setCloudErr("No credit — buy minutes on the Apex Pro tab first.");
+      setCloudErr("No credit — buy minutes on the Realz Two Server tab first.");
       return;
     }
     if (!refBlob) {
@@ -356,12 +356,12 @@ export function AudioTab() {
       </section>
 
       <section className="panel">
-        <h3>Cloud voice (Apex Pro)</h3>
+        <h3>Cloud voice (Realz Two Server)</h3>
         <p className="muted">
           Clone <em>any</em> voice — record a sample of yourself, a character, whoever — and talk
           in it live. No training wait, no preset list: just {MIN_REFERENCE_S}s–{Math.round(MAX_REFERENCE_S / 60)} min of
           clean audio of the voice you want. Runs on our cloud GPU, no local download required.
-          Metered from your Apex Pro credit, same wallet as the video/photo tools.
+          Metered from your Realz Two Server credit, same wallet as the video/photo tools.
         </p>
 
         <div className="row">

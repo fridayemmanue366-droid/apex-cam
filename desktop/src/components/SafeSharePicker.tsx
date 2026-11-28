@@ -91,7 +91,7 @@ export const SafeSharePicker = forwardRef<PickerHandle, {
         {data && !data.installed ? (
           <div style={{ marginTop: 12 }}>
             <p className="pro-muted">
-              Apex Pro uses your files from <b>SafeShare</b> — our free-to-try app that moves photos and
+              Realz Two Server uses your files from <b>SafeShare</b> — our free-to-try app that moves photos and
               videos from your phone to your PC over Wi-Fi, in full quality. Install it, send your
               {" "}{one} to this PC, then come back here.
             </p>

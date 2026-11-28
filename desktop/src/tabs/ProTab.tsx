@@ -6,6 +6,7 @@ import { ProAuth } from "../components/ProAuth";
 import { WatermarkNoticeModal } from "../components/WatermarkNoticeModal";
 import { CloudPausedModal } from "../components/CloudPausedModal";
 import { SafeSharePicker, type PickerHandle } from "../components/SafeSharePicker";
+import { RealzLive } from "../components/RealzLive";
 import { usePipeline } from "../context/PipelineContext";
 import {
   MIN_REFERENCE_S,
@@ -53,9 +54,16 @@ interface ModelDef {
 // Owner decision (2026-11-27): Apex Pro is Lucy Realtime only. Apex Image,
 // Lucy Restyle and Voice Note are removed (step 1: hidden here; their code is
 // still in this file until step 2 deletes it once the owner is happy).
+// Realz Two Server (2026-11-28): three cloud engines under our own names — the
+// providers are only named in the Privacy Policy / Terms. V1 = Lucy (fal),
+// V2 = Vidu S2-Editing, V3 = Xmax X2.1. Each has its own page and session.
 const MODELS: ModelDef[] = [
-  { id: "lucy-realtime", name: "Lucy Realtime", icon: "🎥",
-    tag: "Live face, body & scene", status: "available" },
+  { id: "lucy-realtime", name: "Realz Two V1", icon: "①",
+    tag: "Sharpest and clearest · uses the most credits · retiring soon", status: "available" },
+  { id: "rz-v2", name: "Realz Two V2", icon: "②",
+    tag: "Cheaper · good quality · may refuse celebrity look-alikes", status: "available" },
+  { id: "rz-v3", name: "Realz Two V3", icon: "③",
+    tag: "Cheapest · great quality · needs good lighting and a steady pose", status: "available" },
 ];
 
 // Ready-made faces to test Lucy Realtime with, no upload needed. Every one
@@ -146,7 +154,8 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   // now, not a fixed ratio of live's, so this can't be computed client-side
   // either — it has to be fetched.
   const [rates, setRates] = useState<{ live_usd_per_sec: number; video_usd_per_sec: number;
-    restyle_usd_per_sec: number; cloud_paused: boolean; cloud_paused_message: string } | null>(null);
+    restyle_usd_per_sec: number; cloud_paused: boolean; cloud_paused_message: string;
+    rz_v2_usd_per_sec?: number; rz_v3_usd_per_sec?: number; rz_v2_rate?: number; rz_v3_rate?: number } | null>(null);
   const refFile = useRef<PickerHandle>(null);
 
   // Cloud account — credits live on our server, tied to this login (so they
@@ -425,7 +434,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   if (!authChecked) return (
     <section className="panel">
       <p className="muted">Loading…</p>
-      <button type="button" className="pro-linkbtn" onClick={onExit}>← Apex Cam</button>
+      <button type="button" className="pro-linkbtn" onClick={onExit}>← Realz Two</button>
     </section>
   );
   if (!account) {
@@ -441,21 +450,21 @@ export function ProTab({ onExit }: { onExit: () => void }) {
         <div className="pro-hero">
           <span className="pro-crown">✦</span>
           <div>
-            <h1 className="pro-title">APEX&nbsp;PRO</h1>
+            <h1 className="pro-title">REALZ&nbsp;TWO&nbsp;SERVER</h1>
             <p className="pro-sub">The cloud studio — photorealistic, whole-body, any angle.</p>
           </div>
-          <button type="button" className="pro-linkbtn pro-exit" onClick={onExit}>← Apex Cam</button>
+          <button type="button" className="pro-linkbtn pro-exit" onClick={onExit}>← Realz Two</button>
         </div>
         <div className="pro-card narrow">
           <p className="pro-muted">
-            Apex Pro is a <strong>separate premium space</strong>. <strong>Lucy Realtime</strong>{" "}
+            Realz Two Server is a <strong>separate premium space</strong>. <strong>Lucy Realtime</strong>{" "}
             transforms your <strong>entire camera</strong> — face, body, scene — into a lifelike
             persona, live, matching your real movements and expressions. Its own face, its own
             voice, its own universe.
           </p>
-          <p className="pro-muted">Metered by prepaid minutes, billed by Apex Cam. No keys, no setup.</p>
+          <p className="pro-muted">Metered by prepaid minutes, billed by Realz Two. No keys, no setup.</p>
           <button type="button" className="pro-goldbtn" onClick={() => setEntered(true)}>
-            ✦ Enter Apex Pro
+            ✦ Enter Realz Two Server
           </button>
         </div>
       </div>
@@ -486,7 +495,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
       <div className="pro-hero">
         <span className="pro-crown">✦</span>
         <div>
-          <h1 className="pro-title">APEX&nbsp;PRO</h1>
+          <h1 className="pro-title">REALZ&nbsp;TWO&nbsp;SERVER</h1>
           <p className="pro-sub">Cloud studio · pay-per-minute · photorealistic full-cam persona</p>
           <p className="pro-muted" style={{ margin: "2px 0 0", fontSize: 12 }}>
             App version: screen v{SCREEN_VERSION} · engine v{engineVersion}
@@ -512,7 +521,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
             <button type="button" className="pro-linkbtn"
                     onClick={() => { cloud.logout(); setAccount(null); }}>Sign out</button>
           </span>
-          <button type="button" className="pro-linkbtn pro-exit" onClick={onExit}>← Apex Cam</button>
+          <button type="button" className="pro-linkbtn pro-exit" onClick={onExit}>← Realz Two</button>
         </div>
       </div>
       {licenseErr && <p className="error" style={{ margin: "0 24px" }}>{licenseErr}</p>}
@@ -530,15 +539,15 @@ export function ProTab({ onExit }: { onExit: () => void }) {
         {/* Model rail — one entry per WORKING model. Credits is account-level,
             not per-model, so it sits pinned below the model list. */}
         <nav className="pro-nav-rail">
-          <div className="pro-nav-group-label">Models</div>
+          <div className="pro-nav-group-label">Engines</div>
           {MODELS.map((m) => (
             <button key={m.id} type="button"
-                    className={`pro-nav-item${modelId === m.id ? " active" : ""}`}
+                    className={`pro-nav-item rz-engine-card${modelId === m.id ? " active" : ""}`}
                     onClick={() => { setModelId(m.id); setSub("playground"); }}>
-              <span className="pro-nav-ic">{m.icon}</span>{m.name}
+              <span className="rz-engine-name"><span className="pro-nav-ic">{m.icon}</span>{m.name}</span>
+              <span className="rz-engine-tag">{m.tag}</span>
             </button>
           ))}
-          <div className="pro-nav-more">More models arrive here as they're built.</div>
           <div className="pro-nav-divider" />
           <button type="button" className={`pro-nav-item${modelId === "credits" ? " active" : ""}`}
                   onClick={() => setModelId("credits")}>
@@ -561,7 +570,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
               <div className="pro-card">
                 <h3>Minutes — buy a package</h3>
                 <p className="pro-muted">
-                  Apex Pro runs on prepaid minutes shared across every model. Minutes burn per
+                  Realz Two Server runs on prepaid minutes shared across every model. Minutes burn per
                   second only while you're live ({`$${perSec.toFixed(2)}/sec`}), and leftovers
                   stay for next time.
                 </p>
@@ -588,6 +597,13 @@ export function ProTab({ onExit }: { onExit: () => void }) {
                 ))}
               </div>
             </>
+          ) : model.id === "rz-v2" || model.id === "rz-v3" ? (
+            // V2/V3: self-contained page (own photo, session and meter). Switching
+            // away unmounts it, which ends its session — never runs beside V1.
+            <RealzLive key={model.id} model={model.id === "rz-v2" ? "v2" : "v3"} account={account}
+                       refreshAccount={() => cloud.me().then(setAccount).catch(() => undefined)}
+                       usdPerSec={model.id === "rz-v2" ? rates?.rz_v2_usd_per_sec : rates?.rz_v3_usd_per_sec}
+                       rate={model.id === "rz-v2" ? rates?.rz_v2_rate : rates?.rz_v3_rate} />
           ) : (
             <>
               {/* Model header: name, status, price, and its own sub-tabs. */}
@@ -841,20 +857,20 @@ function LucyRealtimeAbout({ perSec }: { perSec: number }) {
       <h3 style={{ marginTop: 18 }}>How it works</h3>
       <p className="pro-muted">
         Your camera streams to Decart's Lucy 2.5 model through fal's realtime relay. The result
-        streams back in real time and feeds Apex Cam's virtual camera, so any app that lets you
+        streams back in real time and feeds Realz Two's virtual camera, so any app that lets you
         pick a camera — Zoom, Discord, Meet, Teams — shows the transformed you.
       </p>
       <p className="pro-muted">
         In our own testing, this path does not add a visible "AI Generated" watermark to the
         output — unlike Decart's direct API, which does. That's the current provider's behavior,
-        not a permanent guarantee; the AI-generated disclosure Apex Cam itself applies (see
+        not a permanent guarantee; the AI-generated disclosure Realz Two itself applies (see
         Privacy) is what you should rely on for compliance either way.
       </p>
       <h3 style={{ marginTop: 18 }}>What you need</h3>
       <p className="pro-muted">
         One clear, front-facing reference photo (optional — you can drive the look with just a
         text prompt), a working webcam, and a reasonably stable internet connection. Prepaid
-        minutes come from your Apex Pro wallet, shared across every model.
+        minutes come from your Realz Two Server wallet, shared across every model.
       </p>
       <h3 style={{ marginTop: 18 }}>Price</h3>
       <p className="pro-muted">
@@ -872,10 +888,10 @@ function LucyRealtimePrivacy() {
     <div className="pro-card narrow">
       <h3>Where your data goes</h3>
       <p className="pro-muted">
-        Unlike Apex Cam's <strong>local</strong> face swap (processed entirely on your own PC),
+        Unlike Realz Two's <strong>local</strong> face swap (processed entirely on your own PC),
         Lucy Realtime sends your live camera feed and reference photo to our cloud processing
         provider (fal, running Decart's Lucy model) for transformation. That's inherent to how a
-        cloud model works — video has to leave your device to be processed there. Apex Cam does
+        cloud model works — video has to leave your device to be processed there. Realz Two does
         not itself record or store your live stream; for how the processing provider handles data
         on their end, their own policies apply — we don't control or see behind that boundary.
       </p>
@@ -883,12 +899,12 @@ function LucyRealtimePrivacy() {
       <p className="pro-muted">
         <strong>Only use your own face, or a face you have explicit permission to use.</strong>{" "}
         Using someone else's likeness to deceive, defraud, harass, or misrepresent them is
-        prohibited here and may be illegal in your jurisdiction. Apex Cam can restrict or block
+        prohibited here and may be illegal in your jurisdiction. Realz Two can restrict or block
         accounts over confirmed misuse.
       </p>
       <h3 style={{ marginTop: 18 }}>Labeling is mandatory, not optional</h3>
       <p className="pro-muted">
-        Apex Cam labels processed video as AI-generated. You may not remove, obscure, or
+        Realz Two labels processed video as AI-generated. You may not remove, obscure, or
         misrepresent that labeling — this is a core, non-optional part of the product, matching
         the same responsible-use policy that covers local swapping (see Settings).
       </p>
@@ -1086,7 +1102,7 @@ function LucyImagePrivacy() {
       <p className="pro-muted">
         Your uploaded photo and any reference photo go to our cloud processing provider (fal,
         running Google's Nano Banana 2 model) for editing — that's inherent to how a cloud model
-        works. Apex Cam does not itself store your uploaded or generated photos beyond what's
+        works. Realz Two does not itself store your uploaded or generated photos beyond what's
         needed to return the result to you.
       </p>
       <h3 style={{ marginTop: 18 }}>Consent</h3>
@@ -1369,7 +1385,7 @@ function RestylePrivacy() {
       <h3>Where your data goes</h3>
       <p className="pro-muted">
         Your uploaded video (and any reference image) goes to our cloud processing provider
-        (Decart) for processing — that's inherent to how a cloud model works. Apex Cam does not
+        (Decart) for processing — that's inherent to how a cloud model works. Realz Two does not
         itself store your uploaded or restyled videos beyond what's needed to return the result
         to you.
       </p>
@@ -1606,7 +1622,7 @@ function VoiceLicenseLock() {
     <div className="pro-card">
       <h3>🔒 Unlock Voice Note</h3>
       <p className="pro-muted">
-        Voice Note needs a one-time <b>Apex Voice license</b> — pay once, use it forever.
+        Voice Note needs a one-time <b>Realz Two Voice license</b> — pay once, use it forever.
         Each voice note still uses credits as normal.
       </p>
       <button type="button" className="pro-goldbtn" disabled={busy || !price} onClick={buy}>
@@ -1645,7 +1661,7 @@ function VoiceNotePrivacy() {
       <h3>Where your data goes</h3>
       <p className="pro-muted">
         Your reference clip and typed message go to our cloud processing provider (fal, running
-        ElevenLabs) to generate the result — that's inherent to how a cloud model works. Apex Cam does
+        ElevenLabs) to generate the result — that's inherent to how a cloud model works. Realz Two does
         not itself store your reference clips or generated audio beyond what's needed to return
         the result to you.
       </p>

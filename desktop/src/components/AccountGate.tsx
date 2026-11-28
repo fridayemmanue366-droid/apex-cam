@@ -155,7 +155,7 @@ function AuthCard({ onDone }: { onDone: () => void }) {
               onClick={() => { setErr(null); setMode(mode === "register" ? "login" : "register"); }}>
         {mode === "register" ? "I already have an account" : "Create a new account"}
       </button>
-      <p className="gate-fine">Just want the cloud tier? Open <strong>✦ Apex Pro</strong> — it runs
+      <p className="gate-fine">Just want the cloud tier? Open <strong>✦ Realz Two Server</strong> — it runs
         on pay-per-call credits, no monthly plan.</p>
     </div>
   );
@@ -198,7 +198,7 @@ function SubscribeCard({ status, offline, onRefresh, onSignOut }: {
       </button>
       <button className="gate-link" onClick={onRefresh}>I&apos;ve paid — refresh</button>
       <button className="gate-link" onClick={onSignOut}>Sign out</button>
-      <p className="gate-fine">Prefer the cloud tier instead? <strong>✦ Apex Pro</strong> needs no
+      <p className="gate-fine">Prefer the cloud tier instead? <strong>✦ Realz Two Server</strong> needs no
         subscription — it runs on pay-per-call credits.</p>
     </div>
   );

@@ -63,15 +63,15 @@ export function SettingsTab() {
           <span>On — records active profile/model per session</span>
         </div>
         <p className="muted">
-          Apex Cam is for streamers, creators and entertainment — never for scams, fraud, or
-          impersonating real people to deceive. If someone uses Apex Cam to impersonate you without
+          Realz Two is for streamers, creators and entertainment — never for scams, fraud, or
+          impersonating real people to deceive. If someone uses Realz Two to impersonate you without
           permission, report it: confirmed misuse leads to blocking and restriction.
         </p>
       </section>
 
       <section className="panel">
         <h3>Legal &amp; policies</h3>
-        <p className="muted">Read the terms and policies that apply to Apex Cam.</p>
+        <p className="muted">Read the terms and policies that apply to Realz Two.</p>
         <div className="legal-links">
           {LEGAL_ORDER.map((id) => (
             <button type="button" key={id} className="btn" onClick={() => setOpenDoc(id)}>

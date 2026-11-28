@@ -186,6 +186,9 @@ def live_cloud(r: CloudRoom) -> ProStatus:
     handshake, or a fal JWT) and meters the customer's cloud wallet; this machine
     just uses what it was handed. No provider key, no local billing here."""
     global _tick_thread
+    # Never two cloud engines at once: V1 (Lucy) starting ends any V2/V3 bridge.
+    from app.engines.cloud_feed import cloud_feed
+    cloud_feed.stop()
     # Pro and the local swap never run together (and the local face deselects).
     try:
         from app.api.routes.face import deactivate_local

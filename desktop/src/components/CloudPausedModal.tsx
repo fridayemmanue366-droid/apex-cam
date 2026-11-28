@@ -10,7 +10,7 @@ export function CloudPausedModal({ message, onDismiss }: { message: string; onDi
         <h2>⚠ Live features are temporarily paused</h2>
         <p>{message}</p>
         <p className="pro-muted">
-          Everything else in Apex Cam still works normally — you can keep browsing.
+          Everything else in Realz Two still works normally — you can keep browsing.
         </p>
         <button type="button" className="pro-goldbtn" onClick={onDismiss}
                 style={{ width: "100%", marginTop: 4 }}>

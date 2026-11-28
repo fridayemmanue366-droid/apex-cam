@@ -140,6 +140,12 @@ def studio_pricing(authorization: str = Header(default="")) -> dict:
         "video_usd_per_sec": pricing.mode_sell_usd_per_sec("video"),
         "restyle_usd_per_sec": pricing.mode_sell_usd_per_sec("restyle"),
         "cloud_voice_usd_per_sec": pricing.mode_sell_usd_per_sec("cloud_voice"),
+        # Realz Two Server V2 (Vidu) / V3 (Xmax): own per-second price, and the
+        # wallet-seconds each real second burns (V1 = live = 1.0).
+        "rz_v2_usd_per_sec": pricing.mode_sell_usd_per_sec("rz_v2"),
+        "rz_v3_usd_per_sec": pricing.mode_sell_usd_per_sec("rz_v3"),
+        "rz_v2_rate": pricing.mode_rate("rz_v2"),
+        "rz_v3_rate": pricing.mode_rate("rz_v3"),
         # Live/Image/Voice Note only -- Video/Restyle run on Decart, unaffected.
         "cloud_paused": _paused_for(uid),
         "cloud_paused_message": pricing.cloud_paused_message(),
@@ -476,6 +482,50 @@ async def _close_live(session_id: str) -> None:
             pass
 
 
+@router.post("/rz/start")
+async def rz_start(model: str = Form(...), reference: UploadFile | None = File(None),
+                   uid: int = Depends(current_user)) -> dict:
+    """Realz Two Server V2 (Vidu) / V3 (Xmax) GO LIVE. V1 (Lucy) keeps using
+    /live/start unchanged. Same meter as V1: the app ticks /live/tick from the
+    moment GO LIVE is pressed and stops with /live/stop; each model bills at
+    its own rate (pricing.mode_rate)."""
+    from app import realz
+    if model not in ("v2", "v3"):
+        raise HTTPException(400, "model must be v2 or v3")
+    _require_not_paused(uid)
+    if not realz.configured(model):
+        raise HTTPException(503, "This engine isn't available yet — please try again later.")
+    mode = "rz_" + model
+    factor = pricing.mode_rate(mode)
+    credit = db.credit_seconds(uid)
+    if credit < 1.0 or factor <= 0:
+        raise HTTPException(402, "Not enough credit — top up first")
+    affordable = credit / factor
+    try:
+        if model == "v3":
+            creds = await asyncio.to_thread(realz.start_v3, affordable)
+        else:
+            raw = await reference.read() if reference else b""
+            if not raw:
+                raise HTTPException(400, "Add a reference photo first — V2 swaps you into that person.")
+            if len(raw) > 3_500_000:
+                raise HTTPException(400, "That photo is too large — use one under 3.5 MB.")
+            import base64
+            uri = "data:image/jpeg;base64," + base64.b64encode(raw).decode()
+            creds = await asyncio.to_thread(realz.start_v2, uri, affordable)
+    except HTTPException:
+        raise
+    except Exception as exc:
+        print(f"rz/start {model}: provider refused: {exc}", flush=True)
+        raise HTTPException(503, "This engine is temporarily unavailable — please try again a "
+                                 "little later. Your credit is safe; nothing was charged.")
+    sid = uuid.uuid4().hex
+    _live[sid] = {"uid": uid, "provider": mode, "factor": factor, "stop": asyncio.Event(),
+                  "last_tick": time.monotonic(), "provider_ref": creds.get("provider_ref")}
+    creds.pop("provider_ref", None)
+    return {"session_id": sid, "model": model, "usd_per_sec": pricing.mode_sell_usd_per_sec(mode), **creds}
+
+
 @router.post("/live/start")
 async def live_start(prompt: str = Form(""), reference: UploadFile | None = File(None),
                      uid: int = Depends(current_user)) -> dict:
@@ -549,7 +599,10 @@ async def _bill_live_until_now(session_id: str, sess: dict) -> bool:
     now = time.monotonic()
     dt = min(now - sess.get("last_tick", now), TICK_CAP_S)
     sess["last_tick"] = now
-    if dt > 0 and not db.spend(sess["uid"], dt, "live"):   # out of credit -> cut the session
+    # V2/V3 (Realz Two Server) burn the wallet at their own rate; V1/Lucy = 1.0.
+    factor = float(sess.get("factor", 1.0))
+    detail = "live" if sess.get("provider") in (None, "fal", "decart") else sess["provider"]
+    if dt > 0 and not db.spend(sess["uid"], dt * factor, detail):   # out of credit -> cut the session
         await _close_live(session_id)
         return False
     return True
@@ -598,7 +651,7 @@ async def live_prompt(session_id: str = Form(...), prompt: str = Form(...),
 async def live_stop(session_id: str = Form(...), uid: int = Depends(current_user)) -> dict:
     sess = _live.get(session_id)
     if sess and sess["uid"] == uid:
-        if sess.get("provider") == "fal":
+        if sess.get("provider") in ("fal", "rz_v2", "rz_v3"):
             await _bill_live_until_now(session_id, sess)   # the last seconds before Stop
         await _close_live(session_id)
     return {"stopped": True}

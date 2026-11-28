@@ -494,6 +494,14 @@ class Pipeline:
         # downscale — that softened its input), keep its native output resolution
         # (no shrink back to the small camera size), and add a light unsharp pass
         # to crisp the eyes/mouth/edges. Lucy renders at its native size regardless.
+        # Realz Two Server V2/V3 (browser-SDK providers) — see engines/cloud_feed.py.
+        # Only while one of them is live; otherwise this is skipped entirely.
+        from app.engines.cloud_feed import cloud_feed
+        if cloud_feed.active:
+            out = cloud_feed.process(frame)
+            self._draw_badge(out, not self.licensed)
+            return out
+
         from app.engines.pro_engine import lucy_pro
         if lucy_pro.ready:
             out = lucy_pro.process(frame)

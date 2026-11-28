@@ -51,7 +51,7 @@ export function ModelsBanner({ panel = false }: { panel?: boolean }) {
       className={panel ? "panel wide" : undefined}
       style={panel ? undefined : {
         margin: "0 0 14px", padding: "12px 16px", borderRadius: 10,
-        background: "rgba(244,208,111,0.10)", border: "1px solid rgba(244,208,111,0.35)",
+        background: "rgba(106,160,255,0.10)", border: "1px solid rgba(106,160,255,0.35)",
       }}
     >
       {panel && <h3>AI models</h3>}
@@ -65,7 +65,7 @@ export function ModelsBanner({ panel = false }: { panel?: boolean }) {
       </div>
       {s.running && (
         <div style={{ height: 6, borderRadius: 3, background: "rgba(255,255,255,0.12)", margin: "10px 0 4px" }}>
-          <div style={{ width: `${pct}%`, height: "100%", borderRadius: 3, background: "#f4d06f", transition: "width .4s" }} />
+          <div style={{ width: `${pct}%`, height: "100%", borderRadius: 3, background: "#7fa9ff", transition: "width .4s" }} />
         </div>
       )}
       {!s.running && missing.length > 0 && (

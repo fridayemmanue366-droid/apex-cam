@@ -24,9 +24,9 @@ export function ConsentModal({ onAccept }: { onAccept: () => void }) {
   return (
     <div className="modal-backdrop">
       <div className="modal consent-modal">
-        <h2>Welcome to Apex&nbsp;Cam</h2>
+        <h2>Welcome to Realz&nbsp;Two</h2>
         <p>
-          Apex Cam is a creative tool for <strong>streamers, content creators, video callers and
+          Realz Two is a creative tool for <strong>streamers, content creators, video callers and
           entertainment</strong> — change how you look and sound in real time.
         </p>
 
@@ -40,7 +40,7 @@ export function ConsentModal({ onAccept }: { onAccept: () => void }) {
         </div>
 
         <div className="consent-box consent-no">
-          <strong>🚫 Never use Apex Cam for</strong>
+          <strong>🚫 Never use Realz Two for</strong>
           <ul>
             <li><strong>Scams or fraud</strong> of any kind</li>
             <li><strong>Impersonating a real person to deceive</strong> or gain money dishonestly</li>
@@ -67,7 +67,7 @@ export function ConsentModal({ onAccept }: { onAccept: () => void }) {
         </div>
 
         <button className="btn primary" disabled={!checked} onClick={accept}>
-          I Agree — Enter Apex Cam
+          I Agree — Enter Realz Two
         </button>
       </div>
 

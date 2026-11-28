@@ -51,7 +51,7 @@ export function DualPreview({ outputMediaRef }: { outputMediaRef?: OutputMediaRe
           )}
         </div>
         <div className="dual-pane">
-          <div className="pane-label accent">Apex Cam output — what call apps receive</div>
+          <div className="pane-label accent">Realz Two output — what call apps receive</div>
           {pipeline.outSrc && (
             <img
               src={pipeline.outSrc}
@@ -96,7 +96,7 @@ export function DualPreview({ outputMediaRef }: { outputMediaRef?: OutputMediaRe
           <video ref={rawRef} autoPlay playsInline muted className="preview-video" />
         </div>
         <div className="dual-pane">
-          <div className="pane-label accent">Apex Cam output</div>
+          <div className="pane-label accent">Realz Two output</div>
           <video ref={outVideoRef} autoPlay playsInline muted className="preview-video" />
         </div>
       </div>

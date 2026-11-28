@@ -61,6 +61,21 @@ export interface Account {
   /** One-time Apex Voice license — unlocks Voice Note. */
   voice_licensed?: boolean;
 }
+export interface RzSession {
+  session_id: string;
+  model: "v2" | "v3";
+  usd_per_sec: number;
+  // V3 (Xmax)
+  temporary_api_key?: string;
+  environment?: "global" | "china";
+  // V2 (Vidu)
+  live_id?: string;
+  client_secret?: string;
+  rtc?: { app_id?: string; channel_id?: string; user_id?: string; token?: string;
+          token_expire_at?: number | string; provider?: string };
+  render_uid?: string;
+  ws_url?: string;
+}
 export interface Pkg { minutes: number; usd: number; charge: number; currency: string; credits: number }
 export interface SubStatus {
   active: boolean; trial: boolean; ever_paid: boolean; until: number; days_left: number;
@@ -136,8 +151,25 @@ export const cloud = {
   // ratio of live's rate, so this must be fetched, never hardcoded.
   studioPricing: () =>
     call<{ currency: string; live_usd_per_sec: number; video_usd_per_sec: number;
-           restyle_usd_per_sec: number; cloud_paused: boolean; cloud_paused_message: string }>
+           restyle_usd_per_sec: number; cloud_paused: boolean; cloud_paused_message: string;
+           rz_v2_usd_per_sec?: number; rz_v3_usd_per_sec?: number; rz_v2_rate?: number; rz_v3_rate?: number }>
            ("/studio/pricing"),
+
+  // --- Realz Two Server V2 (Vidu) / V3 (Xmax): the server creates a short-lived,
+  // single-session credential with ITS keys; this app never sees a provider key.
+  // Metered by the same /studio/live/tick + /studio/live/stop as V1.
+  rzStart: (model: "v2" | "v3", reference?: Blob | null) => {
+    const f = new FormData();
+    f.append("model", model);
+    if (reference) f.append("reference", reference, "reference.jpg");
+    return call<RzSession>("/studio/rz/start", { method: "POST", body: f });
+  },
+  liveTick: (sessionId: string) => {
+    const f = new FormData();
+    f.append("session_id", sessionId);
+    f.append("streaming", "true");
+    return call<{ stopped: boolean }>("/studio/live/tick", { method: "POST", body: f });
+  },
   // Live, admin-panel-driven — never hardcode this in the UI. `credits` is what
   // the customer sees; currency/usd are for reference only, not shown to them.
   imagePricing: () =>

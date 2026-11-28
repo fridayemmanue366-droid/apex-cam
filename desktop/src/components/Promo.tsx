@@ -5,7 +5,7 @@
 
 const WHATSAPP_NUMBER = "2349134437870"; // 09134437870 in international format
 const WHATSAPP_MSG =
-  "Hello! I saw your advert on Apex Cam. I'd like to build a website / app for my business.";
+  "Hello! I saw your advert on Realz Two. I'd like to build a website / app for my business.";
 export const WHATSAPP_URL =
   `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(WHATSAPP_MSG)}`;
 

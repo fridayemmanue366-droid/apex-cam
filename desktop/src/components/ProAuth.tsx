@@ -26,13 +26,13 @@ export function ProAuth({ onSignedIn, onExit }: { onSignedIn: (email: string) =>
       <div className="pro-hero">
         <span className="pro-crown">✦</span>
         <div>
-          <h1 className="pro-title">APEX&nbsp;PRO</h1>
+          <h1 className="pro-title">REALZ&nbsp;TWO&nbsp;SERVER</h1>
           <p className="pro-sub">Sign in to use the cloud studio.</p>
         </div>
         <span className="pro-vip">VIP</span>
         {onExit && (
           <button type="button" className="pro-linkbtn pro-exit" style={{ marginLeft: "auto" }}
-                  onClick={onExit}>← Apex Cam</button>
+                  onClick={onExit}>← Realz Two</button>
         )}
       </div>
 

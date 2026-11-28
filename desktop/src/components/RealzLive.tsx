@@ -1,0 +1,346 @@
+import { useEffect, useRef, useState } from "react";
+import { cloud, type Account, type RzSession } from "../api/cloud";
+import { SafeSharePicker, type PickerHandle } from "./SafeSharePicker";
+
+// Realz Two Server V2 (Vidu S2-Editing) and V3 (Xmax X2.1) — live body swap.
+//
+// Each model is fully self-contained (own reference photo, own session, own
+// meter), so it never touches V1/Lucy or the local face swap. How the video flows:
+//   real webcam -> local engine (pipeline owns the camera, as always)
+//     -> /cloud-feed/ws camera frames -> <canvas> -> captureStream() track
+//     -> provider SDK (Xmax web-sdk / Vidu AliRTC) -> AI output <video>
+//     -> frames back over /cloud-feed/ws -> engine -> virtual camera.
+// The provider key never reaches this app: the server mints a one-session
+// credential (/studio/rz/start) and meters it (/studio/live/tick + /live/stop).
+
+const ENGINE = "http://127.0.0.1:8790";
+const ENGINE_WS = "ws://127.0.0.1:8790/cloud-feed/ws";
+const OUT_W = 1280, OUT_H = 720, FPS = 25;
+const DEFAULT_PROMPT = "Replace the person in the video with the person in the reference image";
+
+type Model = "v2" | "v3";
+type Phase = "idle" | "starting" | "live" | "stopping";
+
+const INFO: Record<Model, { title: string; lines: string[] }> = {
+  v2: {
+    title: "Realz Two V2",
+    lines: ["Cheaper per second, good quality.", "Swaps you into the person in your reference photo.",
+            "May refuse celebrity look-alikes (content check)."],
+  },
+  v3: {
+    title: "Realz Two V3",
+    lines: ["Our cheapest, great quality, built to last.", "Best with good lighting and a steady pose.",
+            "Reference photo + an optional instruction."],
+  },
+};
+
+function loadRef(model: Model): string | null {
+  try { return localStorage.getItem(`realz.ref.${model}`); } catch { return null; }
+}
+
+async function fileToDataUrl(f: Blob): Promise<string> {
+  return new Promise((res, rej) => {
+    const r = new FileReader();
+    r.onload = () => res(String(r.result));
+    r.onerror = () => rej(r.error);
+    r.readAsDataURL(f);
+  });
+}
+
+async function dataUrlToBlob(u: string): Promise<Blob> {
+  return (await fetch(u)).blob();
+}
+
+/** Shrinks a reference photo to <= 1280px JPEG (providers cap size; smaller = faster). */
+async function normalizeRef(f: Blob): Promise<Blob> {
+  const bmp = await createImageBitmap(f);
+  const s = Math.min(1, 1280 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+  c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+  return new Promise((res) => c.toBlob((b) => res(b!), "image/jpeg", 0.9));
+}
+
+export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
+  model: Model;
+  account: Account;
+  refreshAccount: () => void;
+  usdPerSec?: number;
+  rate?: number;                 // wallet-seconds burned per real second
+}) {
+  const [refUrl, setRefUrl] = useState<string | null>(() => loadRef(model));
+  const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
+  const [phase, setPhase] = useState<Phase>("idle");
+  const [status, setStatus] = useState<string>("");
+  const [err, setErr] = useState<string | null>(null);
+  const [elapsed, setElapsed] = useState(0);
+  const picker = useRef<PickerHandle>(null);
+  const outVideo = useRef<HTMLVideoElement>(null);
+  const stopRef = useRef<(() => Promise<void>) | null>(null);
+
+  useEffect(() => { setRefUrl(loadRef(model)); setErr(null); }, [model]);
+  useEffect(() => () => { void stopRef.current?.(); }, []);          // leaving the page ends the session
+  useEffect(() => {
+    if (phase !== "live") return;
+    const t = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(t);
+  }, [phase]);
+
+  const pickRef = async (f: File | undefined) => {
+    if (!f) return;
+    const url = await fileToDataUrl(await normalizeRef(f));
+    setRefUrl(url);
+    try { localStorage.setItem(`realz.ref.${model}`, url); } catch { /* quota: keep in memory only */ }
+  };
+
+  const minutesLeft = rate && rate > 0 ? (account.credit_seconds ?? 0) / rate / 60 : null;
+
+  const goLive = async () => {
+    if (!refUrl) { setErr("Add a reference photo first."); return; }
+    if ((account.credit_seconds ?? 0) <= 0) { setErr("No credit — buy credit first, then GO LIVE."); return; }
+    setErr(null); setPhase("starting"); setElapsed(0); setStatus("Starting your camera…");
+    const cleanups: Array<() => void | Promise<void>> = [];
+    let session: RzSession | null = null;
+    let stopped = false;
+    const stop = async () => {
+      if (stopped) return;
+      stopped = true;
+      setPhase("stopping");
+      for (const c of cleanups.reverse()) { try { await c(); } catch { /* keep tearing down */ } }
+      if (session) await cloud.liveStop(session.session_id).catch(() => undefined);
+      await fetch(`${ENGINE}/cloud-feed/stop`, { method: "POST" }).catch(() => undefined);
+      refreshAccount();
+      setPhase("idle"); setStatus("");
+    };
+    stopRef.current = stop;
+    try {
+      // 1) Engine: camera + virtual camera on, Lucy/local swap off, bridge on.
+      const r = await fetch(`${ENGINE}/cloud-feed/start`, {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model }),
+      });
+      if (!r.ok) throw new Error("Couldn't start the camera engine.");
+      // 2) Camera frames from the engine -> canvas -> a video track for the SDK.
+      const camCanvas = document.createElement("canvas");
+      camCanvas.width = OUT_W; camCanvas.height = OUT_H;
+      const cctx = camCanvas.getContext("2d")!;
+      cctx.fillStyle = "#000"; cctx.fillRect(0, 0, OUT_W, OUT_H);
+      const ws = new WebSocket(ENGINE_WS);
+      ws.binaryType = "arraybuffer";
+      cleanups.push(() => ws.close());
+      ws.onmessage = async (ev) => {
+        const bmp = await createImageBitmap(new Blob([ev.data as ArrayBuffer], { type: "image/jpeg" }));
+        // cover-crop to 16:9 so any webcam shape fills the frame without stretching
+        const s = Math.max(OUT_W / bmp.width, OUT_H / bmp.height);
+        const w = bmp.width * s, h = bmp.height * s;
+        cctx.drawImage(bmp, (OUT_W - w) / 2, (OUT_H - h) / 2, w, h);
+        bmp.close();
+      };
+      await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error("engine")); });
+      const camTrack = camCanvas.captureStream(FPS).getVideoTracks()[0];
+      cleanups.push(() => camTrack.stop());
+
+      // 3) Server: one-session credential (keys stay on the server), meter starts now.
+      setStatus("Connecting to " + INFO[model].title + "…");
+      session = await cloud.rzStart(model, await dataUrlToBlob(refUrl));
+      const sid = session.session_id;
+      const tick = setInterval(() => {
+        cloud.liveTick(sid).then((t) => { if (t.stopped) { setErr("Your credit ran out."); void stop(); } })
+          .catch(() => undefined);
+      }, 2000);
+      cleanups.push(() => clearInterval(tick));
+
+      // 4) Provider SDK.
+      const remote = model === "v3"
+        ? await startXmax(session, camTrack, refUrl, prompt.trim() || DEFAULT_PROMPT, cleanups, setStatus)
+        : await startVidu(session, camTrack, cleanups, setStatus);
+
+      // 5) AI output -> on screen + back to the engine for the virtual camera.
+      const v = outVideo.current!;
+      v.srcObject = new MediaStream([remote]);
+      await v.play().catch(() => undefined);
+      const outCanvas = document.createElement("canvas");
+      outCanvas.width = OUT_W; outCanvas.height = OUT_H;
+      const octx = outCanvas.getContext("2d")!;
+      const pump = setInterval(() => {
+        if (v.readyState < 2 || ws.readyState !== WebSocket.OPEN) return;
+        octx.drawImage(v, 0, 0, OUT_W, OUT_H);
+        outCanvas.toBlob((b) => { if (b && ws.readyState === WebSocket.OPEN) b.arrayBuffer().then((a) => ws.send(a)); },
+                         "image/jpeg", 0.85);
+      }, 1000 / FPS);
+      cleanups.push(() => clearInterval(pump));
+      cleanups.push(() => { v.srcObject = null; });
+      setPhase("live"); setStatus("");
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : "Couldn't go live — please try again.");
+      await stop();
+    }
+  };
+
+  const info = INFO[model];
+  return (
+    <div className="rz-live">
+      <div className="rz-live-head">
+        <div>
+          <h2>{info.title}</h2>
+          {info.lines.map((l) => <p key={l} className="rz-live-line">{l}</p>)}
+        </div>
+        <div className="rz-live-meter">
+          {usdPerSec != null && <div><span>${usdPerSec.toFixed(4)}</span> / second</div>}
+          {minutesLeft != null && <div className="muted">≈ {minutesLeft.toFixed(1)} min on your balance</div>}
+          {phase === "live" && <div className="rz-live-badge">● LIVE {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</div>}
+        </div>
+      </div>
+
+      <div className="rz-live-grid">
+        <div className="rz-live-panel">
+          <div className="rz-live-label">Reference photo — who you become</div>
+          <div className="rz-live-ref" onClick={() => phase === "idle" && picker.current?.click()}>
+            {refUrl ? <img src={refUrl} alt="" /> : <span>＋ Choose a photo from SafeShare</span>}
+          </div>
+          <SafeSharePicker ref={picker} kind="image" onPick={pickRef} />
+          <p className="muted">A clear, front-facing photo with a plain background works best.</p>
+
+          {model === "v3" && (
+            <>
+              <div className="rz-live-label" style={{ marginTop: 18 }}>Instruction (optional)</div>
+              <input className="rz-live-input" value={prompt} disabled={phase !== "idle"}
+                     onChange={(e) => setPrompt(e.target.value)} placeholder={DEFAULT_PROMPT} />
+            </>
+          )}
+
+          <div style={{ marginTop: 22 }}>
+            {phase === "idle" || phase === "starting" ? (
+              <button type="button" className="rz-live-go" disabled={phase === "starting"} onClick={goLive}>
+                {phase === "starting" ? (status || "Starting…") : "✦ GO LIVE"}
+              </button>
+            ) : (
+              <button type="button" className="rz-live-stop" disabled={phase === "stopping"}
+                      onClick={() => void stopRef.current?.()}>
+                {phase === "stopping" ? "Stopping…" : "■ Stop"}
+              </button>
+            )}
+          </div>
+          {err && <p className="error" style={{ marginTop: 12 }}>{err}</p>}
+          <p className="muted" style={{ marginTop: 12 }}>
+            Billing starts when you press GO LIVE and stops when you press Stop. Your output goes to the
+            “Apex Cam” virtual camera — pick it in WhatsApp, Zoom, OBS and more.
+          </p>
+        </div>
+
+        <div className="rz-live-panel rz-live-out">
+          <video ref={outVideo} muted playsInline />
+          {phase !== "live" && <div className="rz-live-placeholder">{status || "Your live result appears here"}</div>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// V3 — Xmax X2.1 via @xmaxai/web-sdk (temporary key from our server).
+async function startXmax(session: RzSession, camTrack: MediaStreamTrack, refUrl: string, prompt: string,
+                         cleanups: Array<() => void | Promise<void>>, setStatus: (s: string) => void)
+                         : Promise<MediaStreamTrack> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const X: any = await import("@xmaxai/web-sdk");
+  const client = new X.XmaxClient(new X.XmaxConfiguration({
+    apiKey: session.temporary_api_key, environment: X.XmaxEnvironment.global,
+  }));
+  const realtime = client.createRealtimeManager(new X.RealtimeConfiguration({ model: X.RealtimeModel.x2_1 }));
+  cleanups.push(() => realtime.close());
+  setStatus("Uploading your reference photo…");
+  const stored = await client.createStorageService().uploadImage({
+    data: await dataUrlToBlob(refUrl), fileName: "reference.jpg", contentType: "image/jpeg",
+  });
+  const localStream = await realtime.createExternalVideoStream({
+    videoTrack: camTrack, videoFormat: new X.RealtimeVideoFormat({ width: OUT_W, height: OUT_H, frameRate: FPS }),
+  });
+  setStatus("V3 is getting ready — your video appears in a few seconds…");
+  const remote = await realtime.startGeneration({
+    localStream, context: new X.RealtimeContext({ prompt, referencePath: stored.url }),
+  });
+  const track: MediaStreamTrack | undefined = remote?.videoTrack?.mediaStreamTrack ?? remote?.videoTrack?.track
+    ?? remote?.videoTrack;
+  if (!track || typeof (track as MediaStreamTrack).kind !== "string") throw new Error("V3 didn't return video.");
+  return track as MediaStreamTrack;
+}
+
+// ---------------------------------------------------------------------------
+// V2 — Vidu S2-Editing: control WebSocket + Alibaba Cloud RTC (web SDK).
+const ALIRTC_SRC = "https://g.alicdn.com/apsara-media-box/imp-web-rtc/7.1.9/aliyun-rtc-sdk.js";
+
+function loadScript(src: string): Promise<void> {
+  return new Promise((res, rej) => {
+    if (document.querySelector(`script[src="${src}"]`)) { res(); return; }
+    const s = document.createElement("script");
+    s.src = src; s.onload = () => res(); s.onerror = () => rej(new Error("Couldn't load the V2 video library."));
+    document.head.appendChild(s);
+  });
+}
+
+async function startVidu(session: RzSession, camTrack: MediaStreamTrack,
+                         cleanups: Array<() => void | Promise<void>>, setStatus: (s: string) => void)
+                         : Promise<MediaStreamTrack> {
+  await loadScript(ALIRTC_SRC);
+  const connId = crypto.randomUUID();
+  const url = `${session.ws_url}?live_id=${session.live_id}&conn_id=${connId}&client_secret=${encodeURIComponent(session.client_secret || "")}`;
+  const ws = new WebSocket(url);
+  let seq = 1;
+  const send = (type: number, payload: object) =>
+    ws.send(JSON.stringify({ type, live_id: session.live_id, conn_id: connId, seq_id: seq++, payload }));
+  cleanups.push(() => {
+    try { send(5, { hangup: { hangup_reason: "user_hangup" } }); } catch { /* socket gone */ }
+    ws.close();
+  });
+  await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error("V2 connection failed.")); });
+
+  setStatus("V2 is getting ready…");
+  // conn_init until the render node is ready (NOT_READY -> retry).
+  await new Promise<void>((res, rej) => {
+    let tries = 0;
+    ws.onmessage = (ev) => {
+      let m: { type?: number; payload?: { conn_init_ack?: { success?: boolean; error_code?: string } } };
+      try { m = JSON.parse(String(ev.data)); } catch { return; }
+      const ack = m.payload?.conn_init_ack;
+      if (m.type !== 2 || !ack) return;
+      if (ack.success) { res(); return; }
+      if (ack.error_code === "NOT_READY" && tries++ < 20) { setTimeout(() => send(1, { conn_init: { version: 1 } }), 1500); return; }
+      rej(new Error(`V2 couldn't start (${ack.error_code || "error"}).`));
+    };
+    send(1, { conn_init: { version: 1 } });
+  });
+
+  // AliRTC captures with getUserMedia itself and has no "external track" input,
+  // so for this call only, hand it our engine camera track instead of the webcam
+  // (the engine already owns the real camera; a second open would fail).
+  const md = navigator.mediaDevices;
+  const realGUM = md.getUserMedia.bind(md);
+  md.getUserMedia = async (c?: MediaStreamConstraints) =>
+    c && c.video ? new MediaStream([camTrack.clone()]) : realGUM(c);
+  cleanups.push(() => { md.getUserMedia = realGUM; });
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const Ali: any = (window as any).AliRtcEngine;
+  if (!Ali) throw new Error("V2 video library unavailable.");
+  const engine = Ali.getInstance();
+  cleanups.push(async () => { try { await engine.leaveChannel(); } catch { /* */ } try { engine.destroy(); } catch { /* */ } });
+  const rtc = session.rtc || {};
+  const outEl = document.createElement("video");
+  outEl.muted = true; outEl.playsInline = true;
+  const got = new Promise<MediaStreamTrack>((res, rej) => {
+    const t = setTimeout(() => rej(new Error("V2 didn't return video in time.")), 45000);
+    engine.on("videoSubscribeStateChanged", (uid: string, _o: number, n: number) => {
+      if (String(uid) !== String(session.render_uid) || n !== 3) return;
+      engine.setRemoteViewConfig(outEl, session.render_uid, 1);
+      const poll = setInterval(() => {
+        const tr = (outEl.srcObject as MediaStream | null)?.getVideoTracks()[0];
+        if (tr) { clearInterval(poll); clearTimeout(t); res(tr); }
+      }, 200);
+    });
+  });
+  engine.setDefaultSubscribeAllRemoteVideoStreams?.(true);
+  await engine.publishLocalVideoStream(true);
+  // Per Vidu's S2 quick start: aliRtc.joinChannel(rtc.token, rtc.user_id).
+  await engine.joinChannel(rtc.token, rtc.user_id);
+  return got;
+}

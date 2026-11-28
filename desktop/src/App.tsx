@@ -9,10 +9,19 @@ import { MediaProvider } from "./context/MediaContext";
 import { PipelineProvider } from "./context/PipelineContext";
 import { ProTab } from "./tabs/ProTab";
 import { ModelsBanner } from "./components/ModelsBanner";
+import { RealzHome, type RealzMode } from "./components/RealzHome";
 
 export function App() {
   const [active, setActive] = useState<TabName>("Home");
-  const inPro = active === "Apex Pro";
+  // Realz Two front door (2026-11-28): "home" = the two-card landing screen;
+  // "cloud" = the existing Apex Pro flow; "local" = the existing local tabs.
+  const [mode, setMode] = useState<RealzMode>("home");
+  const inPro = mode === "cloud" || active === "Apex Pro";
+  const openMode = (m: Exclude<RealzMode, "home">) => {
+    setMode(m);
+    setActive(m === "cloud" ? "Apex Pro" : "Home");
+  };
+  const goHome = () => { setMode("home"); setActive("Home"); };
   // Show the welcome / responsible-use notice EVERY time the app opens (not just
   // the first run) — it always starts unacknowledged for this session.
   const [consented, setConsented] = useState(false);
@@ -33,24 +42,24 @@ export function App() {
         {!consented && <ConsentModal onAccept={acceptConsent} />}
         {consented && showPromo && <PromoModal onClose={() => setShowPromo(false)} />}
         <ConfirmDialog />
+        {consented && mode === "home" && <RealzHome onOpen={openMode} />}
 
-        {/* Apex Pro is its own full-width universe — the local sidebar/tabs are
+        {/* Realz Two Server is its own full-width universe — the local sidebar/tabs are
             hidden entirely so it gets the whole window, not squeezed beside them.
             The dev/back button (in its hero bar) is the only way out. */}
         {!inPro && (
           <nav className="sidebar">
-            <div className="brand">Apex&nbsp;Cam</div>
+            <button type="button" className="rz-back" onClick={goHome} title="Back to the Realz Two home screen">
+              ← Realz&nbsp;Two
+            </button>
             <div className="nav-scroll">
-              {TABS.map((t) => {
-                const cls = ["nav-item"];
-                if (t === active) cls.push("active");
-                if (t === "Apex Pro") cls.push("pro-nav");
-                return (
-                  <button type="button" key={t} className={cls.join(" ")} onClick={() => setActive(t)}>
-                    {t === "Apex Pro" ? "✦ Apex Pro" : t}
-                  </button>
-                );
-              })}
+              {/* The cloud section is reached from the Realz Two home screen, not from here. */}
+              {TABS.filter((t) => t !== "Apex Pro").map((t) => (
+                <button type="button" key={t} className={t === active ? "nav-item active" : "nav-item"}
+                        onClick={() => setActive(t)}>
+                  {t}
+                </button>
+              ))}
             </div>
             <SidebarPromo onMore={() => setShowPromo(true)} />
           </nav>
@@ -66,7 +75,7 @@ export function App() {
           {inPro ? (
             // Apex Pro is separate: its own sign-in + pay-per-call credits, no
             // subscription. onExit returns to the local app (Home).
-            <ProTab onExit={() => setActive("Home")} />
+            <ProTab onExit={goHome} />
           ) : (
             <LocalGate>
               <ModelsBanner />
