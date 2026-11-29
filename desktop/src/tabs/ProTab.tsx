@@ -34,10 +34,10 @@ const SCREEN_VERSION = frontendVersionTxt.trim() || "?";
 // What the customer sees while GO LIVE is still setting up (engine `stage`).
 const STAGE_TEXT: Record<string, string> = {
   camera: "Starting your camera…",
-  connecting: "Connecting to Lucy…",
-  busy: "Lucy's servers are busy — trying again for you…",
-  starting: "Lucy is getting ready — your video appears in a few seconds…",
-  reconnecting: "Reconnecting to Lucy…",
+  connecting: "Connecting to Realz Two V1…",
+  busy: "Realz Two V1 is currently serving a high number of users — retrying for you…",
+  starting: "Realz Two V1 is getting ready — your video appears in a few seconds…",
+  reconnecting: "Reconnecting to Realz Two V1…",
 };
 
 type SubPage = "playground" | "about" | "privacy";
@@ -595,7 +595,8 @@ export function ProTab({ onExit }: { onExit: () => void }) {
             <RealzLive key={model.id} model={model.id === "rz-v2" ? "v2" : "v3"} account={account}
                        refreshAccount={() => cloud.me().then(setAccount).catch(() => undefined)}
                        usdPerSec={model.id === "rz-v2" ? rates?.rz_v2_usd_per_sec : rates?.rz_v3_usd_per_sec}
-                       rate={model.id === "rz-v2" ? rates?.rz_v2_rate : rates?.rz_v3_rate} />
+                       rate={model.id === "rz-v2" ? rates?.rz_v2_rate : rates?.rz_v3_rate}
+                       v1Available={!rates?.v1_retired} />
           ) : (
             <>
               {/* Model header: name, status, price, and its own sub-tabs. */}

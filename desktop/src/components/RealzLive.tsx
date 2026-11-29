@@ -61,12 +61,29 @@ async function normalizeRef(f: Blob): Promise<Blob> {
   return new Promise((res) => c.toBlob((b) => res(b!), "image/jpeg", 0.9));
 }
 
-export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
+// Customer-facing wording when an engine is full or fails to start (owner,
+// 2026-11-29). Same text as the server's; only suggests engines that are open.
+const BUSY_HINTS = ["429", "concurren", "too many", "busy", "session limit", "rate limit",
+  "capacity", "overload", "exceed", "max session", "limit reached", "resource_exhausted"];
+function engineMessage(model: Model, e: unknown, v1Available: boolean): string {
+  const raw = e instanceof Error ? e.message : String(e ?? "");
+  // Messages that are already written for customers (from our server) pass through.
+  if (raw.startsWith("Realz Two ") || raw.includes("credit")) return raw;
+  const me = model === "v2" ? "V2" : "V3";
+  const alts = ["V3", "V2", "V1"].filter((x) => x !== me && (x !== "V1" || v1Available)).join(" or ");
+  const t = raw.toLowerCase();
+  return BUSY_HINTS.some((h) => t.includes(h))
+    ? `Realz Two ${me} is currently serving a high number of users. Please switch to ${alts}, or try ${me} again in a few minutes. Your credit is safe.`
+    : `Realz Two ${me} couldn't start right now. Please try again, or switch to ${alts}. Your credit is safe.`;
+}
+
+export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1Available = true }: {
   model: Model;
   account: Account;
   refreshAccount: () => void;
   usdPerSec?: number;
   rate?: number;                 // wallet-seconds burned per real second
+  v1Available?: boolean;         // false once V1 is retired (not suggested any more)
 }) {
   const [refUrl, setRefUrl] = useState<string | null>(() => loadRef(model));
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
@@ -135,7 +152,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
         cctx.drawImage(bmp, (OUT_W - w) / 2, (OUT_H - h) / 2, w, h);
         bmp.close();
       };
-      await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error("engine")); });
+      await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error("Couldn't connect to the camera engine — please close and reopen Realz Two Cam.")); });
       const camTrack = camCanvas.captureStream(FPS).getVideoTracks()[0];
       cleanups.push(() => camTrack.stop());
 
@@ -151,9 +168,15 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate }: {
 
       // 4) Provider SDK.
       const mount = mountRef.current!;
-      const v = model === "v3"
-        ? await startXmax(session, camTrack, refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus)
-        : await startVidu(session, camTrack, mount, cleanups, setStatus);
+      let v: HTMLVideoElement;
+      try {
+        v = model === "v3"
+          ? await startXmax(session, camTrack, refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus)
+          : await startVidu(session, camTrack, mount, cleanups, setStatus);
+      } catch (e) {
+        console.warn(`Realz Two ${model} provider error:`, e);   // raw detail for support, not the customer
+        throw new Error(engineMessage(model, e, v1Available));
+      }
 
       // 5) AI output is already on screen (in `mount`); copy its frames back to
       //    the engine for the virtual camera.

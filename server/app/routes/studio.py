@@ -486,6 +486,38 @@ async def _close_live(session_id: str) -> None:
             pass
 
 
+# --- Customer-facing "engine busy / unavailable" messages (owner, 2026-11-29) ---
+# One professional wording for every engine; it only suggests engines that are
+# actually open (V1 drops out of the suggestions once retired).
+_BUSY_HINTS = ("429", "concurren", "too many", "busy", "session limit", "rate limit",
+               "capacity", "overload", "exceed", "max session", "limit reached")
+_NOT_BUSY_HINTS = ("insufficient", "balance", "credit", "unauthor", "forbidden", "invalid key")
+
+
+def _is_busy(text: str) -> bool:
+    t = (text or "").lower()
+    return any(h in t for h in _BUSY_HINTS) and not any(h in t for h in _NOT_BUSY_HINTS)
+
+
+def _alternatives(engine: str) -> str:
+    alts = [e for e in ("V3", "V2", "V1") if e != engine]
+    if pricing.v1_retired():
+        alts = [e for e in alts if e != "V1"]
+    return " or ".join(alts)
+
+
+def engine_busy_message(engine: str) -> str:
+    return (f"Realz Two {engine} is currently serving a high number of users. Please switch to "
+            f"{_alternatives(engine)}, or try {engine} again in a few minutes. "
+            "Your credit is safe — nothing was charged.")
+
+
+def engine_unavailable_message(engine: str) -> str:
+    return (f"Realz Two {engine} is temporarily unavailable. Please switch to "
+            f"{_alternatives(engine)}, or try again shortly. "
+            "Your credit is safe — nothing was charged.")
+
+
 @router.post("/rz/start")
 async def rz_start(model: str = Form(...), reference: UploadFile | None = File(None),
                    uid: int = Depends(current_user)) -> dict:
@@ -498,7 +530,7 @@ async def rz_start(model: str = Form(...), reference: UploadFile | None = File(N
         raise HTTPException(400, "model must be v2 or v3")
     _require_not_paused(uid)
     if not realz.configured(model):
-        raise HTTPException(503, "This engine isn't available yet — please try again later.")
+        raise HTTPException(503, engine_unavailable_message(model.upper()))
     mode = "rz_" + model
     factor = pricing.mode_rate(mode)
     credit = db.credit_seconds(uid)
@@ -521,8 +553,9 @@ async def rz_start(model: str = Form(...), reference: UploadFile | None = File(N
         raise
     except Exception as exc:
         print(f"rz/start {model}: provider refused: {exc}", flush=True)
-        raise HTTPException(503, "This engine is temporarily unavailable — please try again a "
-                                 "little later. Your credit is safe; nothing was charged.")
+        engine = model.upper()
+        raise HTTPException(503, engine_busy_message(engine) if _is_busy(str(exc))
+                            else engine_unavailable_message(engine))
     sid = uuid.uuid4().hex
     _live[sid] = {"uid": uid, "provider": mode, "factor": factor, "stop": asyncio.Event(),
                   "last_tick": time.monotonic(), "provider_ref": creds.get("provider_ref")}
@@ -555,8 +588,8 @@ async def live_start(prompt: str = Form(""), reference: UploadFile | None = File
             # HTTP 403) used to reach customers as a raw "HTTP Error 403". Nothing is
             # billed here -- billing only starts once Lucy actually connects.
             print(f"live/start: fal token mint failed: {exc}", flush=True)
-            raise HTTPException(503, "Lucy Realtime is temporarily unavailable — please try "
-                                     "again a little later. Your credit is safe; nothing was charged.")
+            raise HTTPException(503, engine_busy_message("V1") if _is_busy(str(exc))
+                                else engine_unavailable_message("V1"))
         _live[sid] = {"uid": uid, "provider": "fal", "stop": asyncio.Event(),
                       "last_tick": time.monotonic()}
         return {"session_id": sid, "provider": "fal", "jwt": jwt, "model": fal_lucy.LIVE_MODEL}
