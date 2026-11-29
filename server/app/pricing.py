@@ -430,7 +430,7 @@ def voice_license_pay_amount() -> float:
 
 
 # --- Local-app subscription (flat price, separate from the Pro wallet) -------
-SUB_MONTHLY_NGN = float(os.environ.get("APEXCAM_SUB_NGN", "20000"))
+SUB_MONTHLY_NGN = float(os.environ.get("APEXCAM_SUB_NGN", "10000"))
 SUB_DAYS = int(os.environ.get("APEXCAM_SUB_DAYS", "30"))
 TRIAL_DAYS = float(os.environ.get("APEXCAM_TRIAL_DAYS", "1"))
 
@@ -541,3 +541,29 @@ def pricing_snapshot() -> dict:
             for m in package_minutes()
         ],
     }
+
+
+# --- V1 (Lucy on fal) retirement -----------------------------------------------
+# fal removes every Lucy endpoint on 2026-12-27. From that day V1 stops taking new
+# sessions (friendly message, nothing charged) and the app greys the card out, so
+# no customer pays for an engine that can't connect. Admin-editable (setting
+# "v1_end_date", "YYYY-MM-DD", UTC midnight) in case fal moves the date.
+V1_END_DEFAULT = "2026-12-27"
+
+
+def v1_end_date() -> str:
+    d = (db.get_setting("v1_end_date", "") or "").strip()
+    try:
+        time.strptime(d, "%Y-%m-%d")
+        return d
+    except ValueError:
+        return V1_END_DEFAULT
+
+
+def v1_end_ts() -> float:
+    import calendar
+    return float(calendar.timegm(time.strptime(v1_end_date(), "%Y-%m-%d")))
+
+
+def v1_retired(now: float | None = None) -> bool:
+    return (time.time() if now is None else now) >= v1_end_ts()

@@ -3,14 +3,14 @@ import { cloud, signedIn, cachedActive, type SubStatus } from "../api/cloud";
 import { api } from "../api/client";
 
 /**
- * The ₦20,000/month subscription gates the LOCAL app only (Face, Voice, Camera,
+ * The ₦10,000/month subscription gates the LOCAL app only (Face, Voice, Camera,
  * etc.). Apex Pro is a completely separate product — it has its own sign-in and
  * runs on pay-per-call credits, so it is NEVER gated by this subscription. That's
  * why these screens render INLINE inside the local content area (not as a
  * full-screen overlay): the sidebar stays clickable so Apex Pro is always reachable.
  *
  * New accounts get a 1-day free trial; after it lapses the local tabs lock until a
- * ₦20,000 payment adds another 30 days (manual renewal). Access is decided by the
+ * ₦10,000 payment adds another 30 days (manual renewal). Access is decided by the
  * SERVER (users.access_until); we only cache the expiry for brief-offline grace.
  */
 
@@ -168,7 +168,7 @@ function SubscribeCard({ status, offline, onRefresh, onSignOut }: {
 }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  const price = status ? `₦${status.price_ngn.toLocaleString()}` : "₦20,000";
+  const price = status ? `₦${status.price_ngn.toLocaleString()}` : "₦10,000";
   const usd = status ? `$${status.price_usd.toFixed(2)}` : "$12.50";
   const everPaid = status ? status.ever_paid : false;
 

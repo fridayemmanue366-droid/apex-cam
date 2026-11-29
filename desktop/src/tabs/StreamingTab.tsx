@@ -49,7 +49,7 @@ export function StreamingTab() {
         {vcamError && <p className="error">{vcamError}</p>}
         <p className="muted">
           Going live starts the AI engine (if needed) and publishes its output as a standard
-          system camera — Realz Two's virtual camera, listed in your apps as <strong>“Apex Cam”</strong>.
+          system camera — Realz Two's virtual camera, listed in your apps as <strong>“Realz Two Cam”</strong> (or <strong>“Apex Cam”</strong> on older installs).
           The camera driver installs with Realz Two — no OBS needed. If you see a driver error above,
           re-run the Realz Two installer and keep the virtual camera option ticked.
         </p>
@@ -62,10 +62,10 @@ export function StreamingTab() {
 
       <section className="panel">
         <h3>Selecting Realz Two in your apps</h3>
-        <p className="muted">In each app's camera list, pick <strong>“Apex Cam”</strong> — that's Realz Two's camera.</p>
+        <p className="muted">In each app's camera list, pick <strong>“Realz Two Cam”</strong> (older installs: “Apex Cam”) — that's Realz Two's camera.</p>
         <ul className="list">
-          <li><strong>Zoom</strong> — Settings → Video → Camera → “Apex Cam”.</li>
-          <li><strong>YouCam</strong> — camera/source list → “Apex Cam”.</li>
+          <li><strong>Zoom</strong> — Settings → Video → Camera → “Realz Two Cam”.</li>
+          <li><strong>YouCam</strong> — camera/source list → “Realz Two Cam”.</li>
           <li><strong>Discord</strong> — User Settings → Voice &amp; Video → Camera.</li>
           <li><strong>Google Meet</strong> — gear icon → Video → Camera.</li>
           <li><strong>Microsoft Teams</strong> — Settings → Devices → Camera.</li>

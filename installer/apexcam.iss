@@ -32,8 +32,8 @@ SolidCompression=yes
 WizardStyle=modern
 LicenseFile=terms.txt
 ; Brand the installer itself + the Add/Remove Programs entry with the logo.
-SetupIconFile=apexcam.ico
-UninstallDisplayIcon={app}\apexcam.ico
+SetupIconFile=realz.ico
+UninstallDisplayIcon={app}\realz.ico
 ; The bundle is ~1.2 GB; give the wizard room.
 DiskSpanning=no
 
@@ -48,7 +48,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
-Name: "vcam"; Description: "Install the virtual camera (it appears as 'Apex Cam' in Zoom, WhatsApp, YouCam, Meet & more)"; GroupDescription: "Virtual camera:"
+Name: "vcam"; Description: "Install the virtual camera (it appears as 'Realz Two Cam' in Zoom, WhatsApp, YouCam, Meet & more)"; GroupDescription: "Virtual camera:"
 #ifndef HasModels
 Name: "getmodels"; Description: "Download the AI models now (~3 GB, needs internet - recommended). If it is interrupted, Realz Two finishes it for you the first time you open it."; GroupDescription: "AI models:"
 #endif
@@ -58,13 +58,13 @@ Name: "getmodels"; Description: "Download the AI models now (~3 GB, needs intern
 Source: "..\dist-bundle\ApexCam\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
-Name: "{group}\Realz Two Cam"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\apexcam.ico"
+Name: "{group}\Realz Two Cam"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\realz.ico"
 Name: "{group}\Uninstall Realz Two Cam"; Filename: "{uninstallexe}"
-Name: "{autodesktop}\Realz Two Cam"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\apexcam.ico"; Tasks: desktopicon
+Name: "{autodesktop}\Realz Two Cam"; Filename: "{app}\{#AppExe}"; IconFilename: "{app}\realz.ico"; Tasks: desktopicon
 
 [Run]
 ; Register the Apex Cam virtual camera. The .bat self-elevates (one UAC prompt) and
-; registers the MIT-licensed Unity Capture filter under the device name "Apex Cam".
+; registers the MIT-licensed Unity Capture filter under the device name "Realz Two Cam".
 Filename: "{app}\vcam\register-camera.bat"; \
   StatusMsg: "Setting up the Realz Two virtual camera (please approve the prompt)..."; \
   Flags: runhidden waituntilterminated; Tasks: vcam

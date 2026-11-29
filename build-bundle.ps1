@@ -59,7 +59,9 @@ Rename-Item (Join-Path $out "electron.exe") "ApexCam.exe"
 Remove-Item (Join-Path $out "resources\default_app.asar") -Force -ErrorAction SilentlyContinue
 
 # --- Brand the exe with the Apex Cam icon (via rcedit) ---
-$ico = Join-Path $root "desktop\build\apexcam.ico"
+# Realz Two icon (thunder R2); falls back to the old Apex icon if missing.
+$ico = Join-Path $root "installer\realz.ico"
+if (-not (Test-Path $ico)) { $ico = Join-Path $root "desktop\build\apexcam.ico" }
 if (Test-Path $ico) {
   $rcedit = Join-Path $cache "rcedit-x64.exe"
   if (-not (Test-Path $rcedit)) {
@@ -69,9 +71,9 @@ if (Test-Path $ico) {
   }
   if (Test-Path $rcedit) {
     & $rcedit (Join-Path $out "ApexCam.exe") --set-icon $ico
-    Write-Host "  branded ApexCam.exe with the Apex Cam icon"
+    Write-Host "  branded ApexCam.exe with the Realz Two icon"
   }
-  Copy-Item $ico (Join-Path $out "apexcam.ico") -Force        # for the installer shortcuts
+  Copy-Item $ico (Join-Path $out "realz.ico") -Force          # for the installer shortcuts
 }
 
 # --- 3) Our app -> resources\app\ (main uses only node builtins + electron) --
@@ -80,8 +82,9 @@ $appdir = Join-Path $out "resources\app"
 New-Item -ItemType Directory -Force $appdir | Out-Null
 Copy-Item (Join-Path $root "desktop\dist") (Join-Path $appdir "dist") -Recurse
 Copy-Item (Join-Path $root "desktop\dist-electron") (Join-Path $appdir "dist-electron") -Recurse
-if (Test-Path (Join-Path $root "desktop\build\apexcam.ico")) {
-  Copy-Item (Join-Path $root "desktop\build\apexcam.ico") (Join-Path $appdir "apexcam.ico")
+if (Test-Path $ico) {
+  # main.ts looks for realz.ico next to dist-electron (window + taskbar icon)
+  Copy-Item $ico (Join-Path $appdir "realz.ico")
 }
 @'
 { "name": "apexcam", "version": "1.0.0", "main": "dist-electron/main.js" }
@@ -128,7 +131,7 @@ Write-Host "  verified: no secret key files in the bundle" -ForegroundColor Gree
 
 # --- 6) Apex Cam virtual camera (Unity Capture filter, MIT-licensed) --------
 # Ship our OWN virtual-camera driver so customers never install OBS. The installer
-# registers it (elevated, one UAC prompt) as the device "Apex Cam".
+# registers it (elevated, one UAC prompt) as the device "Realz Two Cam".
 Say "Bundle the Apex Cam virtual camera (Unity Capture, MIT)"
 $vcam = Join-Path $out "vcam"
 New-Item -ItemType Directory -Force $vcam | Out-Null
@@ -156,8 +159,8 @@ foreach ($f in @("UnityCaptureFilter64.dll", "UnityCaptureFilter32.dll")) {
   powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs" & exit /b
 )
 cd /d "%~dp0"
-regsvr32 /s "UnityCaptureFilter64.dll" "/i:UnityCaptureName=Apex Cam"
-regsvr32 /s "UnityCaptureFilter32.dll" "/i:UnityCaptureName=Apex Cam"
+regsvr32 /s "UnityCaptureFilter64.dll" "/i:UnityCaptureName=Realz Two Cam"
+regsvr32 /s "UnityCaptureFilter32.dll" "/i:UnityCaptureName=Realz Two Cam"
 exit /b
 '@ | Set-Content -Encoding ascii (Join-Path $vcam "register-camera.bat")
 @'

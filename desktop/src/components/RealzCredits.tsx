@@ -9,6 +9,7 @@ interface Rates {
   live_usd_per_sec: number;
   rz_v2_rate?: number;
   rz_v3_rate?: number;
+  v1_retired?: boolean;
 }
 
 const fmtMin = (m: number) => (m >= 10 ? Math.round(m).toString() : m.toFixed(1));
@@ -33,7 +34,8 @@ export function RealzCredits({ pkgs, account, rates, buy, buyErr }: {
   const engineMins = (walletSecs: number) => [
     { name: "V3", mins: v3 > 0 ? walletSecs / v3 / 60 : 0 },
     { name: "V2", mins: v2 > 0 ? walletSecs / v2 / 60 : 0 },
-    { name: "V1", mins: walletSecs / 60 },
+    // V1 leaves the list once retired (the wallet itself is unchanged).
+    ...(rates?.v1_retired ? [] : [{ name: "V1", mins: walletSecs / 60 }]),
   ];
 
   const balSecs = account.credit_seconds ?? 0;

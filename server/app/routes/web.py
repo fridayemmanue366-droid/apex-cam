@@ -440,9 +440,9 @@ def voicenote_page() -> HTMLResponse:
 
 DOWNLOAD_PAGE = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Download Apex Cam</title><style>
+<title>Download Realz Two Cam</title><style>
 *{box-sizing:border-box}
-body{margin:0;background:#0f1115;color:#e8eaed;
+body{margin:0;background:#05070d;color:#e8eaed;
   font:16px/1.55 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
 .wrap{max-width:640px;margin:0 auto;padding:28px 18px 70px}
 h1{font-size:30px;margin:8px 0 6px;text-align:center}
@@ -452,7 +452,7 @@ h1{font-size:30px;margin:8px 0 6px;text-align:center}
 .card h2{font-size:13px;margin:0 0 12px;color:#9aa0a6;font-weight:600;
   text-transform:uppercase;letter-spacing:.6px}
 .dl{text-align:center}
-.btn{display:inline-block;background:#f4d06f;color:#1a1a1a;font-weight:700;
+.btn{display:inline-block;background:#2f6bff;color:#ffffff;font-weight:700;
   font-size:18px;padding:16px 34px;border-radius:12px;text-decoration:none;
   min-height:48px}
 .btn.off{background:#2a2f3a;color:#9aa0a6;cursor:default}
@@ -460,10 +460,10 @@ h1{font-size:30px;margin:8px 0 6px;text-align:center}
 ol,ul{margin:0;padding-left:22px}
 li{margin:7px 0}
 .note{color:#9aa0a6;font-size:14px}
-a{color:#f4d06f}
+a{color:#5b9bff}
 </style></head><body><div class="wrap">
-<h1>Apex Cam</h1>
-<p class="tag">Real-time face swap and AI camera for Windows</p>
+<h1>✦ Realz Two Cam</h1>
+<p class="tag">Real-time AI body &amp; face swap camera for Windows</p>
 
 <div class="card dl">
   {{BUTTON}}
@@ -473,9 +473,9 @@ a{color:#f4d06f}
 <div class="card">
   <h2>Install in 3 steps</h2>
   <ol>
-    <li>Download <b>ApexCam-Setup.exe</b> and double-click it.</li>
+    <li>Download the installer and double-click it.</li>
     <li>Windows may warn about an unknown publisher: click <b>More info</b>, then <b>Run anyway</b>.</li>
-    <li>Follow the installer, open Apex Cam, and create your account.{{TRIAL}}</li>
+    <li>Follow the installer, open Realz Two Cam, and create your account.{{TRIAL}}</li>
   </ol>
 </div>
 
@@ -491,7 +491,7 @@ a{color:#f4d06f}
 
 <div class="card">
   <h2>On your phone?</h2>
-  <p class="note" style="margin:0">The Apex Cam desktop app is Windows only. You can still make cloned-voice
+  <p class="note" style="margin:0">The Realz Two Cam desktop app is Windows only. You can still make cloned-voice
   audio notes right in your phone's browser: <a href="/voicenote">open Voice Note</a>.</p>
 </div>
 </div></body></html>"""

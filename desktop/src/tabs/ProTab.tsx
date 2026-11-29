@@ -61,7 +61,7 @@ interface ModelDef {
 // V2 = Vidu S2-Editing, V3 = Xmax X2.1. Each has its own page and session.
 const MODELS: ModelDef[] = [
   { id: "lucy-realtime", name: "Realz Two V1", icon: "①",
-    tag: "Sharpest and clearest · uses the most credits · retiring soon", status: "available" },
+    tag: "Sharpest and clearest · uses the most credits", status: "available" },
   { id: "rz-v2", name: "Realz Two V2", icon: "②",
     tag: "Cheaper · good quality · may refuse celebrity look-alikes", status: "available" },
   { id: "rz-v3", name: "Realz Two V3", icon: "③",
@@ -162,7 +162,12 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   // either — it has to be fetched.
   const [rates, setRates] = useState<{ live_usd_per_sec: number; video_usd_per_sec: number;
     restyle_usd_per_sec: number; cloud_paused: boolean; cloud_paused_message: string;
-    rz_v2_usd_per_sec?: number; rz_v3_usd_per_sec?: number; rz_v2_rate?: number; rz_v3_rate?: number } | null>(null);
+    rz_v2_usd_per_sec?: number; rz_v3_usd_per_sec?: number; rz_v2_rate?: number; rz_v3_rate?: number;
+    v1_end_date?: string; v1_retired?: boolean } | null>(null);
+  // Once V1 is retired, never sit on its (dead) page — open V2 instead.
+  useEffect(() => {
+    if (rates?.v1_retired && modelId === "lucy-realtime") setModelId("rz-v2");
+  }, [rates?.v1_retired, modelId]);
   const refFile = useRef<PickerHandle>(null);
 
   // Cloud account — credits live on our server, tied to this login (so they
@@ -475,6 +480,16 @@ export function ProTab({ onExit }: { onExit: () => void }) {
     ? <span className="pro-pill live">● LIVE</span>
     : <span className="pro-pill">Off</span>;
   const model = MODELS.find((m) => m.id === modelId) ?? MODELS[0];
+  // V1 (Lucy on fal) retires on the server's v1_end_date (fal removes Lucy
+  // 2026-12-27): the card says when, then greys out and the page moves to V2.
+  const v1Retired = !!rates?.v1_retired;
+  const v1Ends = rates?.v1_end_date
+    ? new Date(`${rates.v1_end_date}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" })
+    : "";
+  const engineTag = (m: ModelDef) =>
+    m.id !== "lucy-realtime" ? m.tag
+      : v1Retired ? "Retired — please use V2 or V3"
+      : v1Ends ? `${m.tag} · ends ${v1Ends}` : m.tag;
 
   return (
     <div className="pro pro-universe">
@@ -543,9 +558,11 @@ export function ProTab({ onExit }: { onExit: () => void }) {
           {MODELS.map((m) => (
             <button key={m.id} type="button"
                     className={`pro-nav-item rz-engine-card${modelId === m.id ? " active" : ""}`}
+                    disabled={m.id === "lucy-realtime" && v1Retired}
+                    style={m.id === "lucy-realtime" && v1Retired ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
                     onClick={() => { setModelId(m.id); setSub("playground"); }}>
               <span className="rz-engine-name"><span className="pro-nav-ic">{m.icon}</span>{m.name}</span>
-              <span className="rz-engine-tag">{m.tag}</span>
+              <span className="rz-engine-tag">{engineTag(m)}</span>
             </button>
           ))}
           <div className="pro-nav-divider" />
@@ -587,10 +604,12 @@ export function ProTab({ onExit }: { onExit: () => void }) {
                   <span className="pro-nav-ic">{model.icon}</span>
                   <div>
                     <h2>{model.name}</h2>
-                    <p className="pro-muted">{model.tag}</p>
+                    <p className="pro-muted">{engineTag(model)}</p>
                   </div>
                 </div>
-                <span className="pro-pill ok">Available now</span>
+                <span className="pro-pill ok">
+                  {model.id === "lucy-realtime" && v1Ends ? `Available until ${v1Ends}` : "Available now"}
+                </span>
                 {model.id === "lucy-realtime" && (
                   <span className="pro-pill" title="Charged per second while actually streaming">
                     ${perSec.toFixed(2)}/sec · ${(perSec * 60).toFixed(2)}/min

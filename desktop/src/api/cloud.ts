@@ -121,7 +121,7 @@ export const cloud = {
   logout: () => setToken(null),
   me: () => call<Account>("/me"),
 
-  // --- subscription (local-app access: 1-day trial, then ₦20,000/month) ---
+  // --- subscription (local-app access: 1-day trial, then ₦10,000/month) ---
   subscription: async () => {
     const s = await call<SubStatus>("/subscription");
     cacheAccessUntil(s.until);   // remember for offline grace
@@ -155,7 +155,8 @@ export const cloud = {
   studioPricing: () =>
     call<{ currency: string; live_usd_per_sec: number; video_usd_per_sec: number;
            restyle_usd_per_sec: number; cloud_paused: boolean; cloud_paused_message: string;
-           rz_v2_usd_per_sec?: number; rz_v3_usd_per_sec?: number; rz_v2_rate?: number; rz_v3_rate?: number }>
+           rz_v2_usd_per_sec?: number; rz_v3_usd_per_sec?: number; rz_v2_rate?: number; rz_v3_rate?: number;
+           v1_end_date?: string; v1_retired?: boolean }>
            ("/studio/pricing"),
 
   // --- Realz Two Server V2 (Vidu) / V3 (Xmax): the server creates a short-lived,

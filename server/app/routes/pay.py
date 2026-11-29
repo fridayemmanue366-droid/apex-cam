@@ -83,7 +83,7 @@ def start(b: Buy, uid: int = Depends(current_user)) -> dict:
         "currency": pay_currency(),
         "redirect_url": f"{PUBLIC_URL}/pay/callback",
         "customer": {"email": u["email"]},
-        "customizations": {"title": "Apex Pro credit",
+        "customizations": {"title": "Realz Two credit",
                            "description": f"{b.minutes} minutes"},
         # `charge` freezes the quoted price into the payment so verification checks
         # against what the customer was actually shown — immune to the live rate
@@ -120,7 +120,7 @@ def license_start(uid: int = Depends(current_user)) -> dict:
         "currency": pay_currency(),
         "redirect_url": f"{PUBLIC_URL}/pay/callback",
         "customer": {"email": u["email"]},
-        "customizations": {"title": "Apex Cam watermark license",
+        "customizations": {"title": "Realz Two watermark license",
                            "description": "One-time: removes the AI-generated watermark"},
         "meta": {"user_id": uid, "license": True, "charge": quoted},
     }
@@ -235,7 +235,7 @@ def callback(status: str = "", tx_ref: str = "", transaction_id: str = "") -> HT
         except Exception:
             ok = False
     msg = ("<h1 style='color:#f4d06f'>Payment successful ✓</h1><p>Your credit has been "
-           "added. Return to Apex Cam.</p>") if ok else \
+           "added. Return to Realz Two Cam.</p>") if ok else \
           ("<h1 style='color:#e66'>Payment not completed</h1><p>No credit added.</p>")
     return HTMLResponse(
         f"<html><body style='font-family:sans-serif;background:#14152b;color:#f0ead9;"

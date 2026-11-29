@@ -1,4 +1,4 @@
-"""Local-app subscription — a flat ₦20,000/month that unlocks Apex Cam.
+"""Local-app subscription — a flat ₦10,000/month that unlocks Apex Cam.
 
 New accounts get a free trial (TRIAL_DAYS); after it lapses the app is locked
 until a payment. Access is stored server-side (users.access_until) so it can't be
@@ -80,8 +80,8 @@ def start(uid: int = Depends(current_user)) -> dict:
         "currency": pay_currency(),
         "redirect_url": f"{PUBLIC_URL}/pay/callback",
         "customer": {"email": u["email"]},
-        "customizations": {"title": "Apex Cam subscription",
-                           "description": f"{SUB_DAYS} days of Apex Cam"},
+        "customizations": {"title": "Realz Two Local subscription",
+                           "description": f"{SUB_DAYS} days of Realz Two Local"},
         "meta": {"user_id": uid, "sub_days": SUB_DAYS},
     }
     resp = _flw("POST", "/payments", body)

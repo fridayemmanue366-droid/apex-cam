@@ -32,7 +32,7 @@ function isNewer(a: string, b: string): boolean {
 async function download(url: string, version: string): Promise<string> {
   const dir = path.join(tmpdir(), "apexcam-update");
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-  const dest = path.join(dir, `ApexCam-Setup-${version}.exe`);
+  const dest = path.join(dir, `RealzTwo-Setup-${version}.exe`);
   const res = await fetch(url);
   if (!res.ok || !res.body) throw new Error(`download failed: ${res.status}`);
   await pipeline(Readable.fromWeb(res.body as never), createWriteStream(dest));

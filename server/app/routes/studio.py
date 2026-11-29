@@ -149,6 +149,10 @@ def studio_pricing(authorization: str = Header(default="")) -> dict:
         # Live/Image/Voice Note only -- Video/Restyle run on Decart, unaffected.
         "cloud_paused": _paused_for(uid),
         "cloud_paused_message": pricing.cloud_paused_message(),
+        # V1 (Lucy on fal) end date -- the app shows "available until ..." and
+        # greys V1 out once retired.
+        "v1_end_date": pricing.v1_end_date(),
+        "v1_retired": pricing.v1_retired(),
     }
 
 
@@ -534,6 +538,9 @@ async def live_start(prompt: str = Form(""), reference: UploadFile | None = File
     in the response to know which fields it got and which local endpoint to
     hand them to."""
     _require_not_paused(uid)
+    if LIVE_PROVIDER == "fal" and pricing.v1_retired():
+        raise HTTPException(410, "Realz Two V1 has been retired. Please use V2 or V3 — "
+                                 "your credit works on both. Nothing was charged.")
     if db.credit_seconds(uid) < 1.0:
         raise HTTPException(402, "Not enough credit — top up first")
     sid = uuid.uuid4().hex

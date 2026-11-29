@@ -47,7 +47,7 @@ log = get_logger(__name__)
 # cameras (Windows Hello) give a washed monochrome frame. Skip them all and pick
 # the real color webcam.
 VIRTUAL_CAM_HINTS = (
-    "youcam", "cyberlink", "perfectcam", "apex cam", "obs", "unity",
+    "youcam", "cyberlink", "perfectcam", "apex cam", "realz two", "realz 2", "obs", "unity",
     "virtual", "manycam", "xsplit", "splitcam", "snap camera", "snapcam",
     "nvidia broadcast", "e2esoft", "vcam", "droidcam", "iriun", "ivcam",
     "streamlabs", "restream", "wirecast", "infrared", "ir camera",

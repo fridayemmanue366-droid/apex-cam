@@ -12,6 +12,7 @@ the books stay auditable — a grant looks exactly like a payment, minus the pay
 from __future__ import annotations
 
 import hmac
+import time
 import os
 import uuid
 
@@ -87,7 +88,8 @@ def settings(key: str = Form(...), trial_days: float | None = Form(None),
              installer_version: str | None = Form(None),
              cloud_paused: bool | None = Form(None),
              cloud_paused_message: str | None = Form(None),
-             cloud_paused_bypass_emails: str | None = Form(None)) -> dict:
+             cloud_paused_bypass_emails: str | None = Form(None),
+             v1_end_date: str | None = Form(None)) -> dict:
     """Read or change owner settings: the free-trial length for NEW signups, the
     download link + version label shown on the public /download page, and the
     cloud-features pause kill switch — editable here so none of them needs a
@@ -124,7 +126,19 @@ def settings(key: str = Form(...), trial_days: float | None = Form(None),
         # customer. Comma-separated; not validated as real emails since a
         # typo here just means that address stays blocked, not a security issue.
         db.set_setting("cloud_paused_bypass_emails", cloud_paused_bypass_emails.strip()[:1000])
+    if v1_end_date is not None:
+        # Day V1 (Lucy on fal) stops taking new sessions -- fal retires Lucy on
+        # 2026-12-27. "YYYY-MM-DD" (UTC midnight). To undo a change, set it back to 2026-12-27.
+        d = v1_end_date.strip()
+        if d:
+            try:
+                time.strptime(d, "%Y-%m-%d")
+            except ValueError:
+                raise HTTPException(400, "v1_end_date must look like 2026-12-27")
+        db.set_setting("v1_end_date", d)
     return {"trial_days": db.trial_days(),
+            "v1_end_date": pricing.v1_end_date(),
+            "v1_retired": pricing.v1_retired(),
             "installer_url": db.get_setting("installer_url", ""),
             "installer_version": db.get_setting("installer_version", ""),
             "cloud_paused_bypass_emails": db.get_setting("cloud_paused_bypass_emails", ""),
@@ -318,6 +332,7 @@ def overview(key: str = Form(...), limit: int = Form(60)) -> dict:
     from app import pricing
     return {
         "trial_days": db.trial_days(),
+        "local_sub_ngn": pricing.SUB_MONTHLY_NGN,
         "installer_url": db.get_setting("installer_url", ""),
         "installer_version": db.get_setting("installer_version", ""),
         "license_mode": db.get_setting("license_mode", "manual") or "manual",
@@ -353,7 +368,7 @@ def overview(key: str = Form(...), limit: int = Form(60)) -> dict:
 # every action still has to pass the key check above.
 PANEL = """<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Apex Cam — Owner Panel</title><style>
+<title>Realz Two — Owner Panel</title><style>
 *{box-sizing:border-box}
 body{margin:0;padding:18px;background:#0f1115;color:#e8eaed;
   font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
@@ -398,7 +413,7 @@ tr:last-child td{border-bottom:0}
 @media(max-width:700px){.fields{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 
-<header><h1>Apex Cam — Owner Panel</h1>
+<header><h1>Realz Two — Owner Panel</h1>
 <button class="ghost" onclick="load()">↻ Refresh</button></header>
 <p class="sub">Your key is stored only in this browser. Nothing here is on the server.</p>
 
@@ -442,8 +457,8 @@ tr:last-child td{border-bottom:0}
 <div class="card">
   <h2>Download page (/download)</h2>
   <div class="fields">
-    <div style="grid-column:1/-1"><label>Installer link (https://… to ApexCam-Setup.exe)</label>
-      <input id="instUrl" type="url" placeholder="https://github.com/…/releases/download/…/ApexCam-Setup.exe"></div>
+    <div style="grid-column:1/-1"><label>Installer link (https://… to RealzTwo-Setup.exe)</label>
+      <input id="instUrl" type="url" placeholder="https://github.com/…/releases/download/…/RealzTwo-Setup.exe"></div>
     <div><label>Version label shown on the page</label>
       <input id="instVer" type="text" maxlength="40" placeholder="1.0"></div>
     <div style="align-self:end"><button class="sub2" onclick="saveInstaller()">Save download link</button></div>

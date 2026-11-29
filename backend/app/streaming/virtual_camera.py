@@ -23,8 +23,8 @@ log = get_logger(__name__)
 BACKENDS = ("unitycapture", "obs")
 
 DRIVER_HELP = (
-    "The Apex Cam virtual camera isn't set up. Re-run the Apex Cam installer and keep "
-    "the “Install the Apex Cam virtual camera” option ticked (it shows a one-time "
+    "The Realz Two Cam virtual camera isn't set up. Re-run the Realz Two Cam installer and keep "
+    "the “Install the virtual camera” option ticked (it shows a one-time "
     "approval prompt). Then try Go Live again."
 )
 
