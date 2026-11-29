@@ -57,7 +57,7 @@ export function AiEngineControl() {
       <p className="muted">
         “Go Live” publishes the processed output as a system camera device that Zoom, WhatsApp,
         Telegram, Meet, Teams and OBS can select. Apps only ever receive this AI output (with
-        its AI-GENERATED label) — never your raw camera.
+        its "Made with AI" label until removed) — never your raw camera.
       </p>
     </section>
   );

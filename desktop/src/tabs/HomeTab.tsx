@@ -3,6 +3,7 @@ import { api, type Capabilities } from "../api/client";
 import { AiEngineControl } from "../components/AiEngineControl";
 import { DualPreview } from "../components/DualPreview";
 import { useMedia } from "../context/MediaContext";
+import { goToTab } from "./nav";
 
 export function HomeTab() {
   const [caps, setCaps] = useState<Capabilities | null>(null);
@@ -25,30 +26,35 @@ export function HomeTab() {
 
       <AiEngineControl />
 
+      {/* Owner redesign (2026-11-29): a plain 3-step guide instead of the old
+          technical "System / Roadmap" box. Each step jumps to its page. */}
       <section className="panel">
-        <h3>System</h3>
-        <div className="kv">
-          <span>GPU</span>
-          <span>
-            {caps
-              ? caps.gpu.available
-                ? caps.gpu.name
-                : "Not detected — running on CPU (AI phases will be slow without CUDA)"
-              : "Backend offline"}
-          </span>
-          <span>Target</span>
-          <span>
-            {caps
-              ? `${caps.target.width}×${caps.target.height} @ ${caps.target.fps} fps`
-              : "—"}
-          </span>
-          <span>Output labeling</span>
-          <span>{caps?.responsible_use.label_output ? "On (always)" : "—"}</span>
+        <h3>How to use it — 3 steps</h3>
+        <div className="rz-steps">
+          <div className="rz-step">
+            <span className="rz-step-n">1</span>
+            <h4>Choose a face</h4>
+            <p>Add a photo of the face you want to become and turn face swap on.</p>
+            <button type="button" className="btn primary" onClick={() => goToTab("Face")}>Open Face Swap</button>
+          </div>
+          <div className="rz-step">
+            <span className="rz-step-n">2</span>
+            <h4>Check your camera</h4>
+            <p>Pick your webcam and, if you like, blur or replace your background.</p>
+            <button type="button" className="btn" onClick={() => goToTab("Camera")}>Open Camera</button>
+          </div>
+          <div className="rz-step">
+            <span className="rz-step-n">3</span>
+            <h4>Use it in your apps</h4>
+            <p>In WhatsApp, Zoom, Meet or OBS, choose <b>“Realz Two Cam”</b> as your camera.</p>
+            <button type="button" className="btn" onClick={() => goToTab("Streaming")}>Show me how</button>
+          </div>
         </div>
-        <p className="muted">
-          Roadmap: virtual camera/mic devices, face tracking &amp; swapping, voice conversion,
-          and lip sync land in the next build phases. See the Streaming tab for how apps will
-          pick up Realz Two once the virtual devices exist.
+        <p className="muted" style={{ margin: "14px 0 0" }}>
+          Your graphics card:{" "}
+          {caps
+            ? caps.gpu.available ? caps.gpu.name : "not detected — face swap will run slower on the processor"
+            : "checking…"}
         </p>
       </section>
     </>

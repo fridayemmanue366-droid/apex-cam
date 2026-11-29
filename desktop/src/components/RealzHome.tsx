@@ -46,7 +46,7 @@ const CARDS: CardDef[] = [
       "Private: your camera never leaves your computer",
       "Keeps your own hair and body, swaps the face naturally",
       "Voice changer, background blur / green screen and recording included",
-      "Works offline once installed",
+      "One-time AI download (about 3 GB) when you first open it — then works offline",
     ],
     price: "₦10,000 / month",
     cta: "Enter Local",

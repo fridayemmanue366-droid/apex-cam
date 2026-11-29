@@ -31,7 +31,7 @@ export function StreamingTab() {
             {audio?.running ? (
               <span className="pill ok">LIVE — “{audio.output_name}”</span>
             ) : (
-              <span className="pill">Off — start it on the Audio tab</span>
+              <span className="pill">Off — turn it on in Voice Changer</span>
             )}
           </span>
         </div>
@@ -75,7 +75,7 @@ export function StreamingTab() {
         <p className="muted">
           For the processed voice, also set the app's <strong>microphone</strong> to
           “CABLE Output (VB-Audio Virtual Cable)” after starting the virtual microphone on the
-          Audio tab.
+          Voice Changer page.
         </p>
         <p className="muted">
           While Realz Two is live, pick the virtual camera device in the app's camera list. The

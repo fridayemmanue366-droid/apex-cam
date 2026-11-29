@@ -39,7 +39,7 @@ DiskSpanning=no
 
 ; True when the bundle was built with -WithModels (models already inside): the
 ; installer then skips the "download AI models" checkbox and step entirely.
-#if FileExists(AddBackslash(SourcePath) + "..\dist-bundle\ApexCamackend\models\inswapper_128.onnx")
+#if FileExists(AddBackslash(SourcePath) + "..\dist-bundle\ApexCam\backend\models\inswapper_128.onnx")
   #define HasModels
 #endif
 
@@ -49,9 +49,10 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
 Name: "vcam"; Description: "Install the virtual camera (it appears as 'Realz Two Cam' in Zoom, WhatsApp, YouCam, Meet & more)"; GroupDescription: "Virtual camera:"
-#ifndef HasModels
-Name: "getmodels"; Description: "Download the AI models now (~3 GB, needs internet - recommended). If it is interrupted, Realz Two finishes it for you the first time you open it."; GroupDescription: "AI models:"
-#endif
+; AI models (~3 GB) are NOT downloaded by the installer any more (owner,
+; 2026-11-29): most customers use the Cloud engines, which don't need them.
+; Realz Two Local shows its own setup page (Download now / Skip for now) the
+; first time it is opened, using the app's resumable downloader.
 
 [Files]
 ; The entire self-contained bundle -> {app}
@@ -68,12 +69,6 @@ Name: "{autodesktop}\Realz Two Cam"; Filename: "{app}\{#AppExe}"; IconFilename: 
 Filename: "{app}\vcam\register-camera.bat"; \
   StatusMsg: "Setting up the Realz Two virtual camera (please approve the prompt)..."; \
   Flags: runhidden waituntilterminated; Tasks: vcam
-#ifndef HasModels
-; Optional one-time model download (visible console so the user sees progress).
-Filename: "{app}\python\python.exe"; Parameters: "backend\scripts\download_models.py --all"; \
-  WorkingDir: "{app}"; StatusMsg: "Downloading AI models (~3 GB, one-time - resumes if your connection drops)..."; \
-  Tasks: getmodels
-#endif
 ; Offer to launch after install.
 Filename: "{app}\{#AppExe}"; Description: "Launch Realz Two Cam"; Flags: nowait postinstall skipifsilent
 

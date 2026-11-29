@@ -67,6 +67,51 @@
 @keyframes rz-fade { from { opacity: 0; } to { opacity: 1; } }
 @media (max-width: 980px) { .rz-cards { grid-template-columns: minmax(0, 520px); } .rz-home { padding: 24px; } }
 
+/* Realz Two Local — first-run AI model setup + pinned notice (2026-11-29) */
+.rz-setup { display: grid; place-items: center; }
+.rz-setup-card {
+  width: min(680px, 100%); padding: 40px 42px 34px; border-radius: 22px;
+  background: linear-gradient(160deg, #1b1f27 0%, #111318 55%, #0a0b0e 100%);
+  border: 1px solid rgba(255, 255, 255, 0.08); animation: rz-rise 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rz-setup-card h1 { font-size: 32px; margin: 10px 0 12px; font-weight: 700; letter-spacing: -0.4px; color: #fff; }
+.rz-setup-lead { font-size: 16px; color: #c3cbd8; line-height: 1.55; margin: 0 0 20px; }
+.rz-setup-badge {
+  display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 700;
+  letter-spacing: 1.2px; text-transform: uppercase; background: rgba(47, 107, 255, 0.16); color: #8fb4ff;
+}
+.rz-setup-badge.ok { background: rgba(53, 196, 106, 0.16); color: #5fdc8c; }
+.rz-setup-points { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 11px; }
+.rz-setup-points li { position: relative; padding-left: 26px; font-size: 14.5px; color: #dde3ee; line-height: 1.45; }
+.rz-setup-points li::before { content: "✓"; position: absolute; left: 0; color: #6aa0ff; font-weight: 700; }
+.rz-setup-actions { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; margin-top: 6px; }
+.rz-setup-primary {
+  all: unset; cursor: pointer; padding: 13px 24px; border-radius: 999px; background: #2f6bff; color: #fff;
+  font-weight: 600; font-size: 15px;
+}
+.rz-setup-primary:hover { background: #4a7fff; }
+.rz-setup-primary[disabled] { opacity: 0.6; cursor: default; }
+.rz-setup-skip { all: unset; cursor: pointer; color: #c9d2e0; font-size: 14.5px; text-decoration: underline; text-underline-offset: 3px; }
+.rz-setup-skip:hover { color: #fff; }
+.rz-setup-fine { font-size: 13px; color: #8b93a1; line-height: 1.5; margin: 18px 0 0; }
+.rz-setup-warn { font-size: 14px; color: #ffb35c; margin: 0 0 14px; }
+.rz-setup-progress { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); overflow: hidden; margin: 8px 0 8px; }
+.rz-setup-progress > div { height: 100%; background: linear-gradient(90deg, #2f6bff, #6aa0ff); transition: width 0.6s ease; }
+.rz-setup-progress-line { display: flex; justify-content: space-between; font-size: 13.5px; color: #a4adbd; margin-bottom: 16px; }
+.rz-setup-models { list-style: none; padding: 0; margin: 0 0 22px; display: grid; gap: 6px; max-height: 220px; overflow-y: auto; }
+.rz-setup-models li { display: grid; grid-template-columns: 20px 1fr auto; gap: 8px; font-size: 13.5px; color: #a4adbd; }
+.rz-setup-models li.installed { color: #5fdc8c; }
+.rz-setup-models .size { color: #6b7385; }
+.rz-models-notice {
+  position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin: -4px 0 14px; padding: 12px 16px; border-radius: 12px; font-size: 14px; color: #e8edf6;
+  background: #10204a; border: 1px solid rgba(106, 160, 255, 0.45); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
+}
+.rz-models-notice button {
+  all: unset; cursor: pointer; flex: none; padding: 8px 16px; border-radius: 999px; background: #2f6bff; color: #fff;
+  font-weight: 600; font-size: 13.5px;
+}
+
 /* Realz Two Server — engine cards in the sidebar + spacious V2/V3 pages */
 .pro-nav-item.rz-engine-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; }
 .rz-engine-name { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700; }
@@ -130,7 +175,7 @@ body {
 
 .app {
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: 236px 1fr;
   grid-template-rows: 1fr auto;
   grid-template-areas: "sidebar content" "status status";
   height: 100vh;
@@ -181,6 +226,24 @@ body {
 }
 .nav-item:hover { background: var(--panel-2); color: var(--text); }
 .nav-item.active { background: var(--accent); color: #fff; }
+/* Local sidebar groups (owner redesign 2026-11-29): icon + name + one-line hint */
+.nav-group { display: flex; flex-direction: column; gap: 1px; margin-bottom: 6px; }
+.nav-group-label { font-size: 11px; font-weight: 700; letter-spacing: 1.3px; text-transform: uppercase; color: var(--muted); padding: 6px 12px 3px; opacity: 0.8; }
+.nav-item.rz-nav { display: flex; align-items: center; gap: 10px; padding: 6px 10px; }
+.rz-nav-ic { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 14px; background: var(--panel-2); color: var(--accent); }
+.nav-item.rz-nav.active .rz-nav-ic { background: rgba(255, 255, 255, 0.18); color: #fff; }
+.rz-nav-text { display: flex; flex-direction: column; min-width: 0; }
+.rz-nav-label { font-size: 14px; font-weight: 600; color: var(--text); }
+.nav-item.rz-nav.active .rz-nav-label { color: #fff; }
+.rz-nav-hint { font-size: 11px; opacity: 0.75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Start page: 3-step guide */
+.rz-steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.rz-step { background: var(--panel-2); border: 1px solid var(--border); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 8px; }
+.rz-step-n { width: 28px; height: 28px; border-radius: 999px; display: grid; place-items: center; background: var(--accent); color: #fff; font-weight: 700; font-size: 14px; }
+.rz-step h4 { margin: 2px 0 0; font-size: 15.5px; }
+.rz-step p { margin: 0; color: var(--muted); font-size: 13.5px; line-height: 1.5; flex: 1; }
+.rz-step button { align-self: flex-start; }
+@media (max-width: 1100px) { .rz-steps { grid-template-columns: 1fr; } }
 
 .content { grid-area: content; padding: 22px 26px; overflow: auto; }
 .content-header h1 { margin: 0 0 4px; }
