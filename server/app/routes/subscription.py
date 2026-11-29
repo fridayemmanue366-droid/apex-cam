@@ -18,7 +18,7 @@ from pydantic import BaseModel
 
 from app import db
 from app.deps import current_user
-from app.pricing import (SUB_DAYS, SUB_MONTHLY_NGN, currency, pay_currency,
+from app.pricing import (SUB_DAYS, sub_monthly_ngn, currency, pay_currency,
                          sub_charge_amount, sub_pay_amount, sub_usd)
 from app.routes.pay import FLW_SECRET, PUBLIC_URL, _flw
 
@@ -50,7 +50,7 @@ def _status(uid: int) -> SubStatus:
         ever_paid=ever_paid,
         until=until,
         days_left=days_left,
-        price_ngn=SUB_MONTHLY_NGN,
+        price_ngn=sub_monthly_ngn(),
         price_usd=sub_usd(),
         currency=currency(),
         sub_days=SUB_DAYS,
@@ -71,18 +71,21 @@ def start(uid: int = Depends(current_user)) -> dict:
         raise HTTPException(503, "Payments not configured")
     u = db.get_user(uid)
     tx_ref = f"apexsub-{uid}-{uuid.uuid4().hex[:12]}"
+    quoted = sub_pay_amount()
     body = {
         "tx_ref": tx_ref,
         # Displayed price is sub_charge_amount()/currency(); the real
         # Flutterwave charge goes out in sub_pay_amount()/pay_currency() --
         # see pricing.pay_currency() for why these are kept separate.
-        "amount": sub_pay_amount(),
+        "amount": quoted,
         "currency": pay_currency(),
         "redirect_url": f"{PUBLIC_URL}/pay/callback",
         "customer": {"email": u["email"]},
         "customizations": {"title": "Realz Two Local subscription",
                            "description": f"{SUB_DAYS} days of Realz Two Local"},
-        "meta": {"user_id": uid, "sub_days": SUB_DAYS},
+        # `charge` freezes this checkout's price, so a payment finished after
+        # the owner changes the price is still verified against what was quoted.
+        "meta": {"user_id": uid, "sub_days": SUB_DAYS, "charge": quoted},
     }
     resp = _flw("POST", "/payments", body)
     if resp.get("status") != "success":

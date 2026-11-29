@@ -430,23 +430,36 @@ def voice_license_pay_amount() -> float:
 
 
 # --- Local-app subscription (flat price, separate from the Pro wallet) -------
-SUB_MONTHLY_NGN = float(os.environ.get("APEXCAM_SUB_NGN", "10000"))
+# Owner sets the price in the admin panel (setting "sub_ngn"); that wins over the
+# Render env APEXCAM_SUB_NGN, which is only the fallback (owner: N10,000, 2026-11-29).
+_SUB_NGN_ENV = float(os.environ.get("APEXCAM_SUB_NGN", "10000"))
+
+
+def sub_monthly_ngn() -> float:
+    try:
+        v = float(db.get_setting("sub_ngn", "") or 0)
+    except ValueError:
+        v = 0.0
+    return v if v > 0 else _SUB_NGN_ENV
+
 SUB_DAYS = int(os.environ.get("APEXCAM_SUB_DAYS", "30"))
 TRIAL_DAYS = float(os.environ.get("APEXCAM_TRIAL_DAYS", "1"))
 
 
 def sub_charge_amount() -> float:
     """DISPLAY price, in currency()."""
-    return SUB_MONTHLY_NGN if currency() == "NGN" else round(SUB_MONTHLY_NGN / effective_rate(), 2)
+    n = sub_monthly_ngn()
+    return n if currency() == "NGN" else round(n / effective_rate(), 2)
 
 
 def sub_pay_amount() -> float:
     """What's ACTUALLY sent to Flutterwave, in pay_currency()."""
-    return SUB_MONTHLY_NGN if pay_currency() == "NGN" else round(SUB_MONTHLY_NGN / effective_rate(), 2)
+    n = sub_monthly_ngn()
+    return n if pay_currency() == "NGN" else round(n / effective_rate(), 2)
 
 
 def sub_usd() -> float:
-    return round(SUB_MONTHLY_NGN / effective_rate(), 2)
+    return round(sub_monthly_ngn() / effective_rate(), 2)
 
 
 # --- cloud maintenance pause (owner kill switch for the fal-backed features) -

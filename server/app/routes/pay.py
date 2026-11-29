@@ -190,7 +190,10 @@ def _apply(transaction_id: str) -> bool:
     #   seconds  -> a Pro credit top-up (add wallet seconds)
     sub_days = float(meta.get("sub_days", 0) or 0)
     if sub_days > 0:
-        if abs(amount - sub_pay_amount()) > 1.0:   # amount must match the plan
+        # Must match the price quoted at checkout (meta.charge, set by our server);
+        # older checkouts without it fall back to the current price.
+        expected = float(meta.get("charge", 0) or 0) or sub_pay_amount()
+        if abs(amount - expected) > 1.0:   # amount must match the plan
             return False
         db.extend_subscription(uid, sub_days, tx_ref=tx_ref, detail="subscription")
         return True

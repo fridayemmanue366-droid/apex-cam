@@ -89,7 +89,8 @@ def settings(key: str = Form(...), trial_days: float | None = Form(None),
              cloud_paused: bool | None = Form(None),
              cloud_paused_message: str | None = Form(None),
              cloud_paused_bypass_emails: str | None = Form(None),
-             v1_end_date: str | None = Form(None)) -> dict:
+             v1_end_date: str | None = Form(None),
+             sub_ngn: float | None = Form(None)) -> dict:
     """Read or change owner settings: the free-trial length for NEW signups, the
     download link + version label shown on the public /download page, and the
     cloud-features pause kill switch — editable here so none of them needs a
@@ -136,7 +137,13 @@ def settings(key: str = Form(...), trial_days: float | None = Form(None),
             except ValueError:
                 raise HTTPException(400, "v1_end_date must look like 2026-12-27")
         db.set_setting("v1_end_date", d)
+    if sub_ngn is not None:
+        # Local (GPU face swap) monthly price in naira -- wins over the Render env.
+        if sub_ngn < 1000 or sub_ngn > 200000:
+            raise HTTPException(400, "sub_ngn must be between 1000 and 200000 naira")
+        db.set_setting("sub_ngn", str(float(sub_ngn)))
     return {"trial_days": db.trial_days(),
+            "local_sub_ngn": pricing.sub_monthly_ngn(),
             "v1_end_date": pricing.v1_end_date(),
             "v1_retired": pricing.v1_retired(),
             "installer_url": db.get_setting("installer_url", ""),
@@ -332,7 +339,7 @@ def overview(key: str = Form(...), limit: int = Form(60)) -> dict:
     from app import pricing
     return {
         "trial_days": db.trial_days(),
-        "local_sub_ngn": pricing.SUB_MONTHLY_NGN,
+        "local_sub_ngn": pricing.sub_monthly_ngn(),
         "installer_url": db.get_setting("installer_url", ""),
         "installer_version": db.get_setting("installer_version", ""),
         "license_mode": db.get_setting("license_mode", "manual") or "manual",
