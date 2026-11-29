@@ -5,7 +5,7 @@
 // Our live cloud server (Render). Override with VITE_APEXCAM_SERVER for local dev
 // (e.g. http://127.0.0.1:8900). If you later put a custom domain in front of it,
 // change this one line and rebuild.
-const CLOUD =
+export const CLOUD =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_APEXCAM_SERVER ||
   "https://apexcam-api.onrender.com";
 

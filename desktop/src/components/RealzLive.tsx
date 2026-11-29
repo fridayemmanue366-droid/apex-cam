@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { cloud, type Account, type RzSession } from "../api/cloud";
+import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
+import RzWorker from "./rzLive.worker?worker&inline";
 import { SafeSharePicker, type PickerHandle } from "./SafeSharePicker";
 
 // Realz Two Server V2 (Vidu S2-Editing) and V3 (Xmax X2.1) — live body swap.
@@ -17,6 +18,13 @@ const ENGINE = "http://127.0.0.1:8790";
 const ENGINE_WS = "ws://127.0.0.1:8790/cloud-feed/ws";
 const OUT_W = 1280, OUT_H = 720, FPS = 25;
 const DEFAULT_PROMPT = "Replace the person in the video with the person in the reference image";
+
+// Chromium-only "insertable streams" (Electron 31 has them; TS's DOM lib doesn't).
+// They move video frames without page timers, so a minimized window keeps flowing.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const W = window as any;
+const HAS_INSERTABLE = typeof W.MediaStreamTrackGenerator === "function"
+  && typeof W.MediaStreamTrackProcessor === "function";
 
 type Model = "v2" | "v3";
 type Phase = "idle" | "starting" | "live" | "stopping";
@@ -141,6 +149,17 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       camCanvas.width = OUT_W; camCanvas.height = OUT_H;
       const cctx = camCanvas.getContext("2d")!;
       cctx.fillStyle = "#000"; cctx.fillRect(0, 0, OUT_W, OUT_H);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let camWriter: any = null;
+      let camTrack: MediaStreamTrack;
+      if (HAS_INSERTABLE) {
+        const gen = new W.MediaStreamTrackGenerator({ kind: "video" });
+        camWriter = gen.writable.getWriter();
+        camTrack = gen as MediaStreamTrack;
+      } else {
+        camTrack = camCanvas.captureStream(FPS).getVideoTracks()[0];
+      }
+      cleanups.push(() => camTrack.stop());
       const ws = new WebSocket(ENGINE_WS);
       ws.binaryType = "arraybuffer";
       cleanups.push(() => ws.close());
@@ -151,20 +170,27 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         const w = bmp.width * s, h = bmp.height * s;
         cctx.drawImage(bmp, (OUT_W - w) / 2, (OUT_H - h) / 2, w, h);
         bmp.close();
+        if (camWriter && (camWriter.desiredSize ?? 1) > 0) {
+          camWriter.write(new VideoFrame(camCanvas, { timestamp: Math.round(performance.now() * 1000) }))
+            .catch(() => undefined);
+        }
       };
       await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error("Couldn't connect to the camera engine — please close and reopen Realz Two Cam.")); });
-      const camTrack = camCanvas.captureStream(FPS).getVideoTracks()[0];
-      cleanups.push(() => camTrack.stop());
 
       // 3) Server: one-session credential (keys stay on the server), meter starts now.
       setStatus("Connecting to " + INFO[model].title + "…");
       session = await cloud.rzStart(model, await dataUrlToBlob(refUrl));
       const sid = session.session_id;
-      const tick = setInterval(() => {
-        cloud.liveTick(sid).then((t) => { if (t.stopped) { setErr("Your credit ran out."); void stop(); } })
-          .catch(() => undefined);
-      }, 2000);
-      cleanups.push(() => clearInterval(tick));
+      // Heartbeat + frame pump run in a worker: a minimized/covered window throttles
+      // page timers to once a minute (see rzLive.worker.ts), a worker isn't.
+      const worker = new RzWorker();
+      cleanups.push(() => { worker.postMessage({ type: "stop" }); worker.terminate(); });
+      worker.onmessage = (ev: MessageEvent) => {
+        const d = ev.data as { type: string; buf?: ArrayBuffer };
+        if (d.type === "stopped") { setErr("Your credit ran out."); void stop(); }
+        else if (d.type === "frame" && d.buf && ws.readyState === WebSocket.OPEN) ws.send(d.buf);
+      };
+      worker.postMessage({ type: "tick", url: CLOUD, token: getToken() ?? "", sessionId: sid });
 
       // 4) Provider SDK.
       const mount = mountRef.current!;
@@ -180,16 +206,26 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
 
       // 5) AI output is already on screen (in `mount`); copy its frames back to
       //    the engine for the virtual camera.
-      const outCanvas = document.createElement("canvas");
-      outCanvas.width = OUT_W; outCanvas.height = OUT_H;
-      const octx = outCanvas.getContext("2d")!;
-      const pump = setInterval(() => {
-        if (v.readyState < 2 || ws.readyState !== WebSocket.OPEN) return;
-        octx.drawImage(v, 0, 0, OUT_W, OUT_H);
-        outCanvas.toBlob((b) => { if (b && ws.readyState === WebSocket.OPEN) b.arrayBuffer().then((a) => ws.send(a)); },
-                         "image/jpeg", 0.85);
-      }, 1000 / FPS);
-      cleanups.push(() => clearInterval(pump));
+      const outTrack = (v as HTMLVideoElement & { rzTrack?: MediaStreamTrack }).rzTrack
+        ?? (v.srcObject as MediaStream | null)?.getVideoTracks()[0];
+      if (HAS_INSERTABLE && outTrack) {
+        const mine = outTrack.clone();            // the on-screen preview keeps the original
+        cleanups.push(() => mine.stop());
+        const proc = new W.MediaStreamTrackProcessor({ track: mine, maxBufferSize: 2 });
+        worker.postMessage({ type: "pump", readable: proc.readable, w: OUT_W, h: OUT_H, fps: FPS },
+                           [proc.readable]);
+      } else {
+        const outCanvas = document.createElement("canvas");
+        outCanvas.width = OUT_W; outCanvas.height = OUT_H;
+        const octx = outCanvas.getContext("2d")!;
+        const pump = setInterval(() => {
+          if (v.readyState < 2 || ws.readyState !== WebSocket.OPEN) return;
+          octx.drawImage(v, 0, 0, OUT_W, OUT_H);
+          outCanvas.toBlob((b) => { if (b && ws.readyState === WebSocket.OPEN) b.arrayBuffer().then((a) => ws.send(a)); },
+                           "image/jpeg", 0.85);
+        }, 1000 / FPS);
+        cleanups.push(() => clearInterval(pump));
+      }
       setPhase("live"); setStatus("");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't go live — please try again.");
@@ -286,7 +322,11 @@ async function startXmax(session: RzSession, camTrack: MediaStreamTrack, refUrl:
   });
   if (!remote?.videoTrack) throw new Error("V3 didn't return video.");
   view.track = remote.videoTrack;
-  return view.videoElement as HTMLVideoElement;
+  const el = view.videoElement as HTMLVideoElement;
+  // Hand the raw AI track to the worker pump directly (the SDK's element may not
+  // expose it via srcObject).
+  (el as HTMLVideoElement & { rzTrack?: MediaStreamTrack }).rzTrack = remote.videoTrack;
+  return el;
 }
 
 // ---------------------------------------------------------------------------

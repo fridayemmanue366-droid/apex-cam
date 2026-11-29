@@ -631,7 +631,12 @@ async def live_tick(session_id: str = Form(...), streaming: str = Form("false"),
     return {"stopped": False}
 
 
-TICK_CAP_S = 15.0
+# 75s, not 15 (2026-11-29): measured on Electron 31 -- a minimized window's
+# timers drop to ONE wake-up per 60s after ~1 minute, so V2/V3 ticks arrive
+# 60s apart; a 15s cap billed only 25% of real time while the provider charged
+# us for all of it. 75s covers that with margin; a server restart still drops
+# the session entirely, so this can't over-bill across one.
+TICK_CAP_S = 75.0
 
 
 async def _bill_live_until_now(session_id: str, sess: dict) -> bool:

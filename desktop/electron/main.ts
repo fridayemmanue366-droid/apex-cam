@@ -156,6 +156,10 @@ function createWindow() {
       preload: path.join(__dirname, "preload.js"),
       contextIsolation: true,
       nodeIntegration: false,
+      // Customers minimize/cover this window while WhatsApp/Zoom is in front.
+      // Chromium then throttles timers to one wake-up per MINUTE (measured
+      // 2026-11-29), which froze the V2/V3 frame pump and slowed billing ticks.
+      backgroundThrottling: false,
     },
   });
 
