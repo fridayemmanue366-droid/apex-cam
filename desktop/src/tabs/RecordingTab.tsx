@@ -34,7 +34,7 @@ export function RecordingTab() {
     ctx.save();
     ctx.filter = "none";
     ctx.font = "bold 20px Segoe UI, sans-serif";
-    const text = "● AI-GENERATED";
+    const text = "● Made with AI";
     const w = ctx.measureText(text).width + 24;
     ctx.fillStyle = "rgba(229,72,77,0.9)";
     ctx.beginPath();
@@ -164,7 +164,7 @@ export function RecordingTab() {
         </div>
         {lastFile && <p className="muted">Saved to Downloads: {lastFile}</p>}
         <p className="muted">
-          Captures the Realz Two output pane (AI-GENERATED label always included) as WebM.
+          Captures the Realz Two output pane ("Made with AI" label always included) as WebM.
           Recording stops automatically if the camera or AI engine is turned off.
         </p>
       </section>

@@ -526,8 +526,8 @@ export function ProTab({ onExit }: { onExit: () => void }) {
             </span>
           ) : (
             <button type="button" className="pro-pill" disabled={buyingLicense} onClick={buyLicense}
-                    title="Removes the AI-GENERATED watermark from Lucy Realtime and local face swap, one time">
-              {buyingLicense ? "Opening…" : "Remove watermark — $10 once"}
+                    title="Removes the &quot;Made with AI&quot; label from your video for good, and adds 3 free minutes">
+              {buyingLicense ? "Opening…" : "Remove watermark — $10 once · +3 free min"}
             </button>
           )}
           {liveBadge}

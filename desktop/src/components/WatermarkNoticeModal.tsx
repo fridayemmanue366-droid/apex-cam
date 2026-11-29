@@ -16,23 +16,23 @@ export function WatermarkNoticeModal({
   return (
     <div className="modal-backdrop">
       <div className="modal" style={{ maxWidth: 460 }}>
-        <h2>Your output carries a watermark</h2>
+        <h2>A quick note about the watermark</h2>
         <p>
-          Until you remove it, Lucy Realtime and local face swap burn an{" "}
-          <strong>"AI-GENERATED — REALZ TWO"</strong> bar across the bottom of every video and
-          photo you produce.
+          To keep things honest for the people you share with, your video shows a small{" "}
+          <strong>"Made with AI | Realz Two"</strong> label at the bottom.
         </p>
         <p className="pro-muted">
-          Remove it once, for good — <strong>{priceLabel}, a one-time payment</strong>, not a
-          subscription.
+          If you'd prefer a clean picture, you can remove it permanently with a one-time payment
+          of <strong>{priceLabel}</strong> — and as a thank-you, we'll add{" "}
+          <strong>3 free minutes</strong> to your balance.
         </p>
         <button type="button" className="pro-goldbtn" disabled={buying} onClick={onBuy}
                 style={{ width: "100%", marginTop: 4 }}>
-          {buying ? "Opening…" : `✦ Remove watermark — ${priceLabel} once`}
+          {buying ? "Opening…" : `✦ Remove watermark — ${priceLabel} once + 3 free minutes`}
         </button>
         <button type="button" className="pro-linkbtn" onClick={onDismiss}
                 style={{ display: "block", margin: "14px auto 0" }}>
-          Continue with the watermark for now
+          Maybe later — continue with the label
         </button>
       </div>
     </div>

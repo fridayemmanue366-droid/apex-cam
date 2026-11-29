@@ -42,7 +42,7 @@ $issArgs += (Join-Path $root "installer\apexcam.iss")
 & $iscc @issArgs
 if ($LASTEXITCODE -ne 0) { Die "Inno Setup compile failed." }
 
-$setup = Join-Path $root "dist-bundle\ApexCam-Setup.exe"
+$setup = Join-Path $root "dist-bundle\RealzTwo-Setup.exe"   # = OutputBaseFilename in installer\apexcam.iss
 if (Test-Path $setup) {
   $mb = [math]::Round((Get-Item $setup).Length/1MB, 0)
   Say "Installer ready"

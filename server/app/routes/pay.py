@@ -27,6 +27,7 @@ from app.pricing import (PACKAGES, charge_amount, credits_available, currency,
 
 router = APIRouter(prefix="/pay", tags=["pay"])
 
+WATERMARK_BONUS_SECONDS = 180.0   # 3 wallet-minutes (V1 rate; lasts longer on V2/V3)
 FLW_BASE = "https://api.flutterwave.com/v3"
 FLW_SECRET = os.environ.get("FLW_SECRET", "").strip()
 # Where Flutterwave redirects after payment (this server's public URL).
@@ -212,6 +213,11 @@ def _apply(transaction_id: str) -> bool:
         if abs(amount - expected) > max(1.0, expected * 0.02):
             return False
         db.record_license_payment(uid, tx_ref, detail="watermark license")   # idempotent
+        # Owner (2026-11-29): a thank-you of 3 free minutes with every watermark
+        # payment. Own tx_ref suffix keeps it idempotent (a repeated webhook can't
+        # double-credit) and separate from the license record.
+        db.topup(uid, WATERMARK_BONUS_SECONDS, tx_ref=f"{tx_ref}-bonus",
+                 detail="watermark bonus: 3 free minutes")
         if license_mode() == "auto":
             db.set_license(uid, True)
         return True

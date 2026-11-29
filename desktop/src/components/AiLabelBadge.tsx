@@ -3,7 +3,7 @@
 export function AiLabelBadge() {
   return (
     <div className="ai-badge" title="Output is AI-generated">
-      ● AI-GENERATED
+      ● Made with AI
     </div>
   );
 }
