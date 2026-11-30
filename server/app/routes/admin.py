@@ -12,6 +12,7 @@ the books stay auditable — a grant looks exactly like a payment, minus the pay
 from __future__ import annotations
 
 import hmac
+import re
 import time
 import os
 import uuid
@@ -90,7 +91,8 @@ def settings(key: str = Form(...), trial_days: float | None = Form(None),
              cloud_paused_message: str | None = Form(None),
              cloud_paused_bypass_emails: str | None = Form(None),
              v1_end_date: str | None = Form(None),
-             sub_ngn: float | None = Form(None)) -> dict:
+             sub_ngn: float | None = Form(None),
+             google_site_verification: str | None = Form(None)) -> dict:
     """Read or change owner settings: the free-trial length for NEW signups, the
     download link + version label shown on the public /download page, and the
     cloud-features pause kill switch — editable here so none of them needs a
@@ -137,12 +139,22 @@ def settings(key: str = Form(...), trial_days: float | None = Form(None),
             except ValueError:
                 raise HTTPException(400, "v1_end_date must look like 2026-12-27")
         db.set_setting("v1_end_date", d)
+    if google_site_verification is not None:
+        # Google Search Console "HTML tag" code for the public home page. Accepts the
+        # bare code or the whole <meta ... content="CODE"> tag the console shows.
+        code = google_site_verification.strip()
+        m = re.search(r'content="([^"]+)"', code)
+        code = (m.group(1) if m else code)[:120]
+        if code and not re.fullmatch(r"[A-Za-z0-9_\-]+", code):
+            raise HTTPException(400, "That doesn't look like a Google verification code")
+        db.set_setting("google_site_verification", code)
     if sub_ngn is not None:
         # Local (GPU face swap) monthly price in naira -- wins over the Render env.
         if sub_ngn < 1000 or sub_ngn > 200000:
             raise HTTPException(400, "sub_ngn must be between 1000 and 200000 naira")
         db.set_setting("sub_ngn", str(float(sub_ngn)))
     return {"trial_days": db.trial_days(),
+            "google_site_verification": db.get_setting("google_site_verification", ""),
             "local_sub_ngn": pricing.sub_monthly_ngn(),
             "v1_end_date": pricing.v1_end_date(),
             "v1_retired": pricing.v1_retired(),
