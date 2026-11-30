@@ -61,7 +61,7 @@ interface ModelDef {
 // V2 = Vidu S2-Editing, V3 = Xmax X2.1. Each has its own page and session.
 const MODELS: ModelDef[] = [
   { id: "lucy-realtime", name: "Realz Two V1", icon: "①",
-    tag: "Rich, lifelike detail · our premium engine", status: "available" },
+    tag: "Great quality · sharp and detailed", status: "available" },
   { id: "rz-v2", name: "Realz Two V2", icon: "②",
     tag: "Cheaper · good quality · may refuse celebrity look-alikes", status: "available" },
   { id: "rz-v3", name: "Realz Two V3", icon: "③",
@@ -562,7 +562,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
                     style={m.id === "lucy-realtime" && v1Retired ? { opacity: 0.45, cursor: "not-allowed" } : undefined}
                     onClick={() => { setModelId(m.id); setSub("playground"); }}>
               <span className="rz-engine-name"><span className="pro-nav-ic">{m.icon}</span>{m.name}
-                {m.id === "lucy-realtime" && !v1Retired && <span className="rz-hot">High demand</span>}</span>
+                {m.id === "lucy-realtime" && !v1Retired && <span className="rz-hot">Under maintenance</span>}</span>
               <span className="rz-engine-tag">{engineTag(m)}</span>
             </button>
           ))}
@@ -613,8 +613,8 @@ export function ProTab({ onExit }: { onExit: () => void }) {
                   {model.id === "lucy-realtime" && v1Ends ? `Available until ${v1Ends}` : "Available now"}
                 </span>
                 {model.id === "lucy-realtime" && (
-                  <span className="pro-pill rz-hot-pill" title="Many people are using V1 right now">
-                    High demand — connecting may take a little longer
+                  <span className="pro-pill rz-hot-pill" title="V1 is being worked on">
+                    Temporarily under maintenance — it may not connect right now
                   </span>
                 )}
                 {model.id === "lucy-realtime" && (
