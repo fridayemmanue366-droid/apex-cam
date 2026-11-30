@@ -303,3 +303,25 @@ def static_file(name: str):
         return Response(status_code=404)
     return FileResponse(STATIC / name, media_type="image/png",
                         headers={"Cache-Control": "public, max-age=86400"})
+
+
+@router.get("/site/info", include_in_schema=False)
+def site_info() -> dict:
+    """Live data for the separate static website (realztwo.onrender.com): it reads
+    this so its prices / trial / download button never go stale. Public, read-only."""
+    url = (db.get_setting("installer_url", "") or "").strip()
+    try:
+        trial = float(db.trial_days())
+    except Exception:
+        trial = 0.0
+    try:
+        local = f"₦{pricing.sub_monthly_ngn():,.0f}"
+    except Exception:
+        local = "₦10,000"
+    return {
+        "installer_url": url if url.lower().startswith("https://") else "",
+        "installer_version": (db.get_setting("installer_version", "") or "").strip(),
+        "trial_days": trial,
+        "local_price": local,
+        "engines": [{"name": n, "desc": d, "price": p} for n, d, p in _engines()],
+    }

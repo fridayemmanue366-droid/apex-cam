@@ -1,0 +1,99 @@
+"""Builds the static public website (served by Render as the free static site
+"realztwo" -> https://realztwo.onrender.com) from the SAME page design the API
+server uses (server/app/routes/site.py PAGE).
+
+Prices, trial, Local price and the download button are baked in as sensible
+defaults AND refreshed in the visitor's browser from the live server
+(GET https://apexcam-api.onrender.com/site/info), so the page never goes stale.
+
+Run after changing the page:   python site/build_static.py
+"""
+from __future__ import annotations
+
+import html
+import json
+import shutil
+import sys
+import urllib.request
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+sys.path.insert(0, str(ROOT / "server"))
+from app.routes.site import PAGE  # noqa: E402
+
+SITE = "https://realztwo.onrender.com"
+API = "https://apexcam-api.onrender.com"
+
+
+def live_info() -> dict:
+    try:
+        with urllib.request.urlopen(API + "/site/info", timeout=20) as r:
+            return json.load(r)
+    except Exception:
+        return {"installer_url": "https://github.com/fridayemmanue366-droid/apex-cam/releases/download/v2.0/RealzTwo-Setup.exe",
+                "installer_version": "2.0", "trial_days": 1, "local_price": "₦10,000", "engines": []}
+
+
+def main() -> None:
+    info = live_info()
+    url, ver = info["installer_url"], info["installer_version"]
+    button = (f'<a class="btn" href="{html.escape(url, quote=True)}" rel="noopener">⬇ Download for Windows</a>'
+              if url else '<span class="btn off">Download coming soon</span>')
+    meta = (f"Version {html.escape(ver)} · " if ver else "") + "Windows 10/11, 64-bit · about 465 MB"
+    t = info.get("trial_days") or 0
+    trial_txt = f"{t:g}-day" if t else ""
+    engines = "".join(f"<tr><td><b>{html.escape(e['name'])}</b> — {html.escape(e['desc'])}</td><td>{html.escape(e['price'])}</td></tr>"
+                      for e in info.get("engines", []))
+    jsonld = json.dumps({
+        "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Realz Two Cam",
+        "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "MultimediaApplication",
+        "description": "Live AI face and full-body swap camera for Windows. Works in Zoom, Google Meet, OBS, TikTok Live and more.",
+        "url": SITE + "/", "image": SITE + "/static/realz-512.png",
+        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD",
+                   "description": "Free download and trial; pay-as-you-go cloud credit or monthly Local plan"},
+        **({"downloadUrl": url, "softwareVersion": ver} if url else {}),
+    }).replace("</", "<\\/")
+    page = (PAGE.replace("{{BASE}}", SITE).replace("{{VERIFY}}", "<!--GOOGLE_VERIFY-->")
+            .replace("{{JSONLD}}", jsonld)
+            .replace("{{BUTTON}}", f'<span id="rz-dl">{button}</span>')
+            .replace("{{META}}", f'<span id="rz-meta">{meta}</span>')
+            .replace("{{ENGINES}}", f'<tbody id="rz-eng">{engines}</tbody>')
+            .replace("{{LOCAL_PRICE}}", f'<span id="rz-local">{html.escape(info.get("local_price", "₦10,000"))}</span>')
+            .replace("{{TRIAL_LINE}}", f'<span id="rz-trial">{" · " + trial_txt + " free trial" if trial_txt else ""}</span>')
+            .replace("{{TRIAL_FAQ}}", (f"Yes — every new account gets a {trial_txt} free trial of Realz Two Local. "
+                                       if trial_txt else "") + "Cloud Body Swap is pay-as-you-go: buy a small amount of "
+                                       "credit and only pay for the minutes you use.")
+            .replace("{{EMAIL}}", "support@apexcam.app"))
+    live_js = """<script>
+// Keep prices / trial / download button current from the live server.
+fetch("%s/site/info").then(r => r.json()).then(d => {
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;","\\"":"&quot;"}[c]));
+  if (d.installer_url) document.getElementById("rz-dl").innerHTML =
+    '<a class="btn" href="' + esc(d.installer_url) + '" rel="noopener">⬇ Download for Windows</a>';
+  document.getElementById("rz-meta").textContent =
+    (d.installer_version ? "Version " + d.installer_version + " · " : "") + "Windows 10/11, 64-bit · about 465 MB";
+  if (d.engines && d.engines.length) document.getElementById("rz-eng").innerHTML = d.engines.map(e =>
+    "<tr><td><b>" + esc(e.name) + "</b> — " + esc(e.desc) + "</td><td>" + esc(e.price) + "</td></tr>").join("");
+  if (d.local_price) document.getElementById("rz-local").textContent = d.local_price;
+  document.getElementById("rz-trial").textContent = d.trial_days ? " · " + d.trial_days + "-day free trial" : "";
+}).catch(() => {});
+</script>
+</body></html>""" % API
+    page = page.replace("</body></html>", live_js)
+    (HERE / "public").mkdir(exist_ok=True)
+    (HERE / "public" / "index.html").write_text(page, encoding="utf-8")
+    st = HERE / "public" / "static"
+    st.mkdir(exist_ok=True)
+    for f in ("realz-192.png", "realz-512.png"):
+        shutil.copy(ROOT / "server" / "app" / "static" / f, st / f)
+    (HERE / "public" / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
+    (HERE / "public" / "sitemap.xml").write_text(
+        '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f'  <url><loc>{SITE}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n</urlset>\n',
+        encoding="utf-8")
+    print("built site/public:", sorted(p.name for p in (HERE / "public").iterdir()))
+
+
+if __name__ == "__main__":
+    main()
