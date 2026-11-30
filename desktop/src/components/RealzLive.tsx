@@ -32,12 +32,12 @@ type Phase = "idle" | "starting" | "live" | "stopping";
 const INFO: Record<Model, { title: string; lines: string[] }> = {
   v2: {
     title: "Realz Two V2",
-    lines: ["Cheaper per second, good quality.", "Swaps you into the person in your reference photo.",
-            "May refuse celebrity look-alikes (content check)."],
+    lines: ["Smooth, natural full-body transformation.", "Swaps you into the person in your reference photo.",
+            "Celebrity look-alikes may be declined (content check)."],
   },
   v3: {
     title: "Realz Two V3",
-    lines: ["Our cheapest, great quality, built to last.", "Best with good lighting and a steady pose.",
+    lines: ["Vivid, stable results — and your credit lasts the longest.", "Looks its best with good lighting and a steady pose.",
             "Reference photo + an optional instruction."],
   },
 };

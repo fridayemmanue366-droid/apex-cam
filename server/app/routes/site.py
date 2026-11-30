@@ -39,9 +39,9 @@ def _usd_per_10min(mode: str) -> str:
 def _engines() -> list[tuple[str, str, str]]:
     rows = []
     if not pricing.v1_retired():
-        rows.append(("Realz Two V1", "Sharpest and clearest", _usd_per_10min("live")))
-    rows.append(("Realz Two V2", "Great quality, better price", _usd_per_10min("rz_v2")))
-    rows.append(("Realz Two V3", "Best value — lasts the longest", _usd_per_10min("rz_v3")))
+        rows.append(("Realz Two V1", "Rich, lifelike detail", _usd_per_10min("live")))
+    rows.append(("Realz Two V2", "Smooth, natural full-body swap", _usd_per_10min("rz_v2")))
+    rows.append(("Realz Two V3", "Vivid and stable — lasts the longest", _usd_per_10min("rz_v3")))
     return rows
 
 

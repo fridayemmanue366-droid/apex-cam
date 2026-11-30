@@ -115,6 +115,9 @@
 /* Realz Two Server — engine cards in the sidebar + spacious V2/V3 pages */
 .pro-nav-item.rz-engine-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; }
 .rz-engine-name { display: flex; align-items: center; gap: 8px; font-size: 14.5px; font-weight: 700; }
+.rz-hot { margin-left: 6px; padding: 2px 8px; border-radius: 999px; font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.3px; background: rgba(255, 140, 50, 0.18); color: #ffad66; border: 1px solid rgba(255, 140, 50, 0.45); }
+.rz-hot-pill { background: rgba(255, 140, 50, 0.14) !important; color: #ffbe85 !important; border-color: rgba(255, 140, 50, 0.45) !important; }
 .rz-engine-tag { font-size: 11.5px; line-height: 1.4; opacity: 0.75; font-weight: 400; text-align: left; }
 .rz-live { max-width: 1180px; margin: 0 auto; padding: 8px 8px 40px; color: #eef2f8; }
 .rz-live-head { display: flex; justify-content: space-between; gap: 24px; align-items: flex-start; margin-bottom: 26px; }
