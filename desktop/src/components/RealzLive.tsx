@@ -209,15 +209,36 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
 
       // 5) AI output is already on screen (in `mount`); copy its frames back to
       //    the engine for the virtual camera.
-      const outTrack = (v as HTMLVideoElement & { rzTrack?: MediaStreamTrack }).rzTrack
-        ?? (v.srcObject as MediaStream | null)?.getVideoTracks()[0];
+      // Find a REAL MediaStreamTrack for the worker pump. V3's SDK hands back its own
+      // wrapper object (no .clone() -> "te.clone is not a function", 2026-11-30), so
+      // only accept something that is genuinely a track; otherwise use the element's
+      // stream; and if all else fails, the old timer pump (works, just not minimized).
+      const isTrack = (t: unknown): t is MediaStreamTrack =>
+        !!t && typeof (t as MediaStreamTrack).clone === "function" && (t as MediaStreamTrack).kind === "video";
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      const wrapped = (v as any).rzTrack;
+      const candidates: unknown[] = [
+        wrapped, wrapped?.mediaStreamTrack, wrapped?.track, wrapped?._track,
+        (v.srcObject as MediaStream | null)?.getVideoTracks?.()[0],
+      ];
+      let outTrack = candidates.find(isTrack) as MediaStreamTrack | undefined;
+      if (!outTrack && typeof (v as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream === "function") {
+        try { outTrack = (v as HTMLVideoElement & { captureStream: () => MediaStream }).captureStream().getVideoTracks()[0]; } catch { /* fall back */ }
+      }
+      let pumping = false;
       if (HAS_INSERTABLE && outTrack) {
-        const mine = outTrack.clone();            // the on-screen preview keeps the original
-        cleanups.push(() => mine.stop());
-        const proc = new W.MediaStreamTrackProcessor({ track: mine, maxBufferSize: 2 });
-        worker.postMessage({ type: "pump", readable: proc.readable, w: OUT_W, h: OUT_H, fps: FPS },
-                           [proc.readable]);
-      } else {
+        try {
+          const mine = outTrack.clone();            // the on-screen preview keeps the original
+          cleanups.push(() => mine.stop());
+          const proc = new W.MediaStreamTrackProcessor({ track: mine, maxBufferSize: 2 });
+          worker.postMessage({ type: "pump", readable: proc.readable, w: OUT_W, h: OUT_H, fps: FPS },
+                             [proc.readable]);
+          pumping = true;
+        } catch (e) {
+          console.warn("worker pump unavailable, using timer pump:", e);
+        }
+      }
+      if (!pumping) {
         const outCanvas = document.createElement("canvas");
         outCanvas.width = OUT_W; outCanvas.height = OUT_H;
         const octx = outCanvas.getContext("2d")!;
