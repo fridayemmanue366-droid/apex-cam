@@ -55,8 +55,8 @@ export function AiEngineControl() {
       {error && <p className="error">{error}</p>}
       {vcamError && <p className="error">{vcamError}</p>}
       <p className="muted">
-        “Go Live” publishes the processed output as a system camera device that Zoom, WhatsApp,
-        Telegram, Meet, Teams and OBS can select. Apps only ever receive this AI output (with
+        “Go Live” publishes the processed output as a system camera device (“Realz Two Cam”) that Zoom,
+        Telegram, Meet, Teams and OBS can select (WhatsApp Desktop: through YouCam). Apps only ever receive this AI output (with
         its "Made with AI" label until removed) — never your raw camera.
       </p>
     </section>

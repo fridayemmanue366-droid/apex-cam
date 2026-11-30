@@ -280,7 +280,8 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           {err && <p className="error" style={{ marginTop: 12 }}>{err}</p>}
           <p className="muted" style={{ marginTop: 12 }}>
             Billing starts when you press GO LIVE and stops when you press Stop. Your output goes to the
-            virtual camera — pick “Realz Two Cam” (called “Apex Cam” on older installs) in WhatsApp, Zoom, OBS and more.
+            virtual camera — pick “Realz Two Cam” (called “Apex Cam” on older installs) in Zoom, Google Meet, OBS, TikTok Live
+            and more. For WhatsApp Desktop, choose Realz Two Cam inside YouCam, then pick YouCam in WhatsApp.
           </p>
         </div>
 

@@ -63,13 +63,20 @@ export function StreamingTab() {
       <section className="panel">
         <h3>Selecting Realz Two in your apps</h3>
         <p className="muted">In each app's camera list, pick <strong>“Realz Two Cam”</strong> (older installs: “Apex Cam”) — that's Realz Two's camera.</p>
+        <p className="muted">
+          <strong>Don't see “Realz Two Cam” in an app?</strong> Some newer apps — <strong>WhatsApp Desktop</strong> is
+          one — only list certain camera types. For those, use <strong>YouCam</strong> as a bridge: YouCam shows
+          Realz Two Cam, and the app shows YouCam.
+        </p>
         <ul className="list">
           <li><strong>Zoom</strong> — Settings → Video → Camera → “Realz Two Cam”.</li>
           <li><strong>YouCam</strong> — camera/source list → “Realz Two Cam”.</li>
           <li><strong>Discord</strong> — User Settings → Voice &amp; Video → Camera.</li>
           <li><strong>Google Meet</strong> — gear icon → Video → Camera.</li>
           <li><strong>Microsoft Teams</strong> — Settings → Devices → Camera.</li>
-          <li><strong>WhatsApp Desktop</strong> — Settings → Video &amp; audio → Camera.</li>
+          <li><strong>WhatsApp Desktop</strong> — does <em>not</em> list “Realz Two Cam” directly. Use YouCam
+            in between: open <strong>YouCam</strong> and choose “Realz Two Cam” as its camera, then in WhatsApp go to
+            Settings → Video &amp; audio → Camera → <strong>“CyberLink YouCam”</strong>.</li>
           <li><strong>Telegram Desktop</strong> — Settings → Calls → Camera.</li>
         </ul>
         <p className="muted">

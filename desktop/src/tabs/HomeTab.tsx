@@ -46,7 +46,7 @@ export function HomeTab() {
           <div className="rz-step">
             <span className="rz-step-n">3</span>
             <h4>Use it in your apps</h4>
-            <p>In WhatsApp, Zoom, Meet or OBS, choose <b>“Realz Two Cam”</b> as your camera.</p>
+            <p>In Zoom, Meet, OBS or TikTok Live, choose <b>“Realz Two Cam”</b> as your camera. For WhatsApp, go through YouCam.</p>
             <button type="button" className="btn" onClick={() => goToTab("Streaming")}>Show me how</button>
           </div>
         </div>
