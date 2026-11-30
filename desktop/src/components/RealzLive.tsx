@@ -142,6 +142,9 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       // 1) Engine: camera + virtual camera on, Lucy/local swap off, bridge on.
       const r = await fetch(`${ENGINE}/cloud-feed/start`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model }),
+      }).catch(() => {
+        // fetch() rejects with a bare "Failed to fetch" when the engine isn't answering
+        throw new Error("The Realz Two engine isn't responding — please close Realz Two Cam completely and open it again.");
       });
       if (!r.ok) throw new Error("Couldn't start the camera engine.");
       // 2) Camera frames from the engine -> canvas -> a video track for the SDK.

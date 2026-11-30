@@ -22,11 +22,23 @@ export function signedIn(): boolean {
   return !!getToken();
 }
 
+
+// A dropped connection makes fetch() throw a bare TypeError ("Failed to fetch"),
+// which told customers nothing. Turn it into a clear, actionable message.
+export const OFFLINE_MSG = "Can't reach Realz Two right now — please check your internet connection and try again.";
+async function netFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch {
+    throw new Error(OFFLINE_MSG);
+  }
+}
+
 async function call<T>(path: string, init: RequestInit = {}): Promise<T> {
   const token = getToken();
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const res = await fetch(`${CLOUD}${path}`, { ...init, headers });
+  const res = await netFetch(`${CLOUD}${path}`, { ...init, headers });
   if (res.status === 401) {
     setToken(null);
     throw new Error("Please sign in again");
@@ -47,7 +59,7 @@ async function fetchBlob(path: string): Promise<string> {
   const token = getToken();
   const headers = new Headers();
   if (token) headers.set("Authorization", `Bearer ${token}`);
-  const res = await fetch(`${CLOUD}${path}`, { headers });
+  const res = await netFetch(`${CLOUD}${path}`, { headers });
   if (res.status === 401) {
     setToken(null);
     throw new Error("Your session expired — sign out and sign in again");

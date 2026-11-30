@@ -2,6 +2,17 @@
 // Must match the backend port (APEXCAM_PORT / config.py default).
 const BASE = "http://127.0.0.1:8790";
 
+// The local engine (127.0.0.1:8790) not answering also surfaced as "Failed to fetch".
+const ENGINE_DOWN_MSG = "The Realz Two engine isn't responding — please close Realz Two Cam completely and open it again.";
+async function engineFetch(input: string, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init);
+  } catch {
+    throw new Error(ENGINE_DOWN_MSG);
+  }
+}
+
+
 export interface Health {
   status: string;
   version: string;
@@ -212,7 +223,7 @@ export interface ModelInfo {
 }
 
 async function req<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${BASE}${path}`, init);
+  const res = await engineFetch(`${BASE}${path}`, init);
   if (!res.ok) {
     // Surface the server's real explanation (FastAPI puts it in `detail`) instead
     // of a bare status code — "…busy, try again", "Lost the internet connection", etc.
@@ -347,7 +358,7 @@ export const api = {
     form.append("prompt", prompt);
     form.append("ref_mode", refMode);
     if (reference) form.append("reference", reference);
-    const res = await fetch(`${BASE}/pro/photo`, { method: "POST", body: form });
+    const res = await engineFetch(`${BASE}/pro/photo`, { method: "POST", body: form });
     if (!res.ok) {
       const j = await res.json().catch(() => ({ detail: res.statusText }));
       throw new Error(j.detail || "Photo failed");
