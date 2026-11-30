@@ -13,7 +13,7 @@ import json
 from pathlib import Path
 
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, Response
+from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse, RedirectResponse, Response
 
 from app import db, pricing
 
@@ -266,15 +266,21 @@ def _page(request: Request) -> str:
             .replace("{{TRIAL_FAQ}}", trial_faq).replace("{{EMAIL}}", CONTACT_EMAIL))
 
 
-@router.get("/", response_class=HTMLResponse, include_in_schema=False)
-def home(request: Request) -> HTMLResponse:
-    return HTMLResponse(_page(request))
+# The official public website is now the free Render static site (owner, 2026-11-30).
+# This server's "/" and "/download" permanently forward there, so Google sees ONE
+# site (no duplicate pages) and old links still land on the right page. The app
+# never uses these two pages — only the API routes — so customers are unaffected.
+PUBLIC_SITE = "https://realztwo.onrender.com/"
 
 
-@router.get("/download", response_class=HTMLResponse, include_in_schema=False)
-def download(request: Request) -> HTMLResponse:
-    """Old download links keep working — same page, canonical points at "/"."""
-    return HTMLResponse(_page(request))
+@router.get("/", include_in_schema=False)
+def home() -> RedirectResponse:
+    return RedirectResponse(PUBLIC_SITE, status_code=301)
+
+
+@router.get("/download", include_in_schema=False)
+def download() -> RedirectResponse:
+    return RedirectResponse(PUBLIC_SITE, status_code=301)
 
 
 @router.get("/robots.txt", response_class=PlainTextResponse, include_in_schema=False)
@@ -283,7 +289,7 @@ def robots(request: Request) -> str:
             "Allow: /$\nAllow: /download\nAllow: /static/\n"
             "Disallow: /admin\nDisallow: /pay\nDisallow: /studio\nDisallow: /subscription\n"
             "Disallow: /update\nDisallow: /auth\nDisallow: /me\n"
-            f"Sitemap: {_base(request)}/sitemap.xml\n")
+            "Sitemap: https://realztwo.onrender.com/sitemap.xml\n")
 
 
 @router.get("/sitemap.xml", include_in_schema=False)
