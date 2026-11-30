@@ -63,9 +63,9 @@ const MODELS: ModelDef[] = [
   { id: "lucy-realtime", name: "Realz Two V1", icon: "①",
     tag: "Rich, lifelike detail · our premium engine", status: "available" },
   { id: "rz-v2", name: "Realz Two V2", icon: "②",
-    tag: "Smooth, natural full-body swap · great value", status: "available" },
+    tag: "Cheaper · good quality · may refuse celebrity look-alikes", status: "available" },
   { id: "rz-v3", name: "Realz Two V3", icon: "③",
-    tag: "Vivid and stable · your credit lasts the longest", status: "available" },
+    tag: "Cheapest · great quality · needs good lighting and a steady pose", status: "available" },
 ];
 
 // Ready-made faces to test Lucy Realtime with, no upload needed. Every one
