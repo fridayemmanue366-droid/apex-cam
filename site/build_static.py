@@ -23,6 +23,8 @@ sys.path.insert(0, str(ROOT / "server"))
 from app.routes.site import PAGE  # noqa: E402
 
 SITE = "https://realztwo.onrender.com"
+# Google Search Console ownership (owner's property, HTML-tag method, 2026-11-30).
+GOOGLE_VERIFY = '<meta name="google-site-verification" content="0JLTBh3MbBuyM9xnbZ_JTNuFj1M0UHoWlIsAgvCpSM0">'
 API = "https://apexcam-api.onrender.com"
 
 
@@ -54,7 +56,7 @@ def main() -> None:
                    "description": "Free download and trial; pay-as-you-go cloud credit or monthly Local plan"},
         **({"downloadUrl": url, "softwareVersion": ver} if url else {}),
     }).replace("</", "<\\/")
-    page = (PAGE.replace("{{BASE}}", SITE).replace("{{VERIFY}}", "<!--GOOGLE_VERIFY-->")
+    page = (PAGE.replace("{{BASE}}", SITE).replace("{{VERIFY}}", GOOGLE_VERIFY)
             .replace("{{JSONLD}}", jsonld)
             .replace("{{BUTTON}}", f'<span id="rz-dl">{button}</span>')
             .replace("{{META}}", f'<span id="rz-meta">{meta}</span>')
