@@ -186,7 +186,9 @@ for /f "tokens=3" %%b in ('reg query "HKLM\SOFTWARE\Microsoft\Windows NT\Current
 if %BUILD% LSS 22000 goto classic
 if not exist "mf\RealzTwoCamSource.dll" goto classic
 set RZ=%ProgramData%\RealzTwoCam
-set DEST=%RZ%\vcam\2.1
+rem A NEW folder per camera build: Windows may keep an older camera file open,
+rem so never overwrite in place.
+set DEST=%RZ%\vcam\2.1.1
 if not exist "%DEST%" mkdir "%DEST%"
 copy /y "mf\RealzTwoCamSource.dll" "%DEST%\" >nul
 copy /y "mf\RealzTwoCam.exe" "%DEST%\" >nul
@@ -213,7 +215,9 @@ exit /b
 )
 cd /d "%~dp0"
 set RZ=%ProgramData%\RealzTwoCam
-set DEST=%RZ%\vcam\2.1
+set DEST=
+if exist "%RZ%\vcam-mode.txt" for /f "usebackq tokens=2 delims=|" %%d in ("%RZ%\vcam-mode.txt") do set DEST=%%d
+if "%DEST%"=="" set DEST=%RZ%\vcam\2.1.1
 if exist "%DEST%\RealzTwoCam.exe" "%DEST%\RealzTwoCam.exe" /unregister
 if exist "%DEST%\RealzTwoCamSource.dll" regsvr32 /s /u "%DEST%\RealzTwoCamSource.dll"
 del /q "%RZ%\vcam-mode.txt" >nul 2>&1
