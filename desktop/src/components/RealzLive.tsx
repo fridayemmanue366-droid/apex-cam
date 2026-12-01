@@ -554,14 +554,23 @@ function LipSync({ model }: { model: Model }) {
         <div>
           <div className="rz-live-label" style={{ margin: 0 }}>Lip sync — voice matches your video</div>
           <p className="muted" style={{ margin: "4px 0 0" }}>
-            {on ? <>In WhatsApp/Zoom, choose the microphone <b>“CABLE Output (VB-Audio Virtual Cable)”</b>.</>
+            {on ? <>Nothing else to click here. In WhatsApp/Zoom, set the <b>microphone</b> to <b>“CABLE Output (VB-Audio Virtual Cable)”</b>.</>
                 : "Sends your voice through Realz Two, slightly delayed so it arrives together with your AI video."}
           </p>
         </div>
-        <button type="button" className={on ? "rz-live-stop" : "rz-live-go"} disabled={busy} onClick={toggle}
-                style={{ minWidth: 150 }}>
-          {busy ? "…" : on ? "Turn off" : "Send my voice in sync"}
-        </button>
+        {on ? (
+          <div style={{ textAlign: "right" }}>
+            <div className="rz-sync-on">✓ Lip sync is ON</div>
+            <button type="button" className="pro-linkbtn" disabled={busy} onClick={toggle}
+                    style={{ fontSize: 12.5, marginTop: 4 }}>
+              {busy ? "…" : "Turn off"}
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="rz-live-go" disabled={busy} onClick={toggle} style={{ minWidth: 150 }}>
+            {busy ? "…" : "Send my voice in sync"}
+          </button>
+        )}
       </div>
       <label className="rz-sync-slider">
         <span>Voice delay: <b>{(delay / 1000).toFixed(2)} s</b></span>

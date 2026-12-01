@@ -899,3 +899,4 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 .rz-sync-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
 .rz-sync-slider { display: grid; gap: 6px; margin-top: 12px; font-size: 13.5px; }
 .rz-sync-slider input[type=range] { width: 100%; accent-color: #2f6bff; }
+.rz-sync-on { display: inline-block; padding: 6px 12px; border-radius: 999px; background: rgba(53, 196, 106, 0.16); color: #5fdc8c; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
