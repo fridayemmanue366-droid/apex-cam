@@ -4,6 +4,7 @@ import { AiEngineControl } from "../components/AiEngineControl";
 import { DualPreview } from "../components/DualPreview";
 import { useMedia } from "../context/MediaContext";
 import { goToTab } from "./nav";
+import { WHATSAPP_DIRECT } from "../lib/whatsappCam";
 
 export function HomeTab() {
   const [caps, setCaps] = useState<Capabilities | null>(null);
@@ -46,7 +47,7 @@ export function HomeTab() {
           <div className="rz-step">
             <span className="rz-step-n">3</span>
             <h4>Use it in your apps</h4>
-            <p>In Zoom, Meet, OBS or TikTok Live, choose <b>“Realz Two Cam”</b> as your camera. For WhatsApp, go through YouCam.</p>
+            <p>In WhatsApp, Zoom, Meet, OBS or TikTok Live, choose <b>“Realz Two Cam”</b> as your camera.{WHATSAPP_DIRECT ? "" : " For WhatsApp, go through YouCam."}</p>
             <button type="button" className="btn" onClick={() => goToTab("Streaming")}>Show me how</button>
           </div>
         </div>

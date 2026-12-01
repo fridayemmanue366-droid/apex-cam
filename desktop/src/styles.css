@@ -893,3 +893,21 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 .rz-brand-word { font-weight: 900; letter-spacing: 2px; font-size: 18px; color: #fff; }
 .rz-brand-two { margin-left: 6px; background: linear-gradient(90deg, #6aa0ff, #00d2ff);
   -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Lip sync panel on the V2/V3 page (2026-12-01) */
+.rz-sync { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: rgba(47, 107, 255, 0.07); border: 1px solid rgba(106, 160, 255, 0.25); }
+.rz-sync-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.rz-sync-slider { display: grid; gap: 6px; margin-top: 12px; font-size: 13.5px; }
+.rz-sync-slider input[type=range] { width: 100%; accent-color: #2f6bff; }
+.rz-sync-on { display: inline-block; padding: 6px 12px; border-radius: 999px; background: rgba(53, 196, 106, 0.16); color: #5fdc8c; font-weight: 700; font-size: 13.5px; white-space: nowrap; }
+
+/* V2/V3: right column = AI result + lip sync panel under it (2026-12-01). */
+.rz-live-right { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.rz-live-right > .rz-sync { margin-top: 0; }
+
+/* Old installs (< 2.1): "New version available" notice (2026-12-01). */
+.rz-update { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 900; display: flex; align-items: center; gap: 12px; max-width: min(860px, calc(100vw - 32px)); padding: 10px 12px 10px 16px; border-radius: 14px; background: #10224a; border: 1px solid rgba(106, 160, 255, 0.45); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45); color: #e8efff; font-size: 13.5px; line-height: 1.4; }
+.rz-update-text { flex: 1; }
+.rz-update-go { flex: none; padding: 8px 14px; border: 0; border-radius: 10px; background: #2f6bff; color: #fff; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.rz-update-go:hover { background: #4a7fff; }
+.rz-update-later { flex: none; padding: 8px 10px; border: 0; background: transparent; color: #9fb4e6; cursor: pointer; }

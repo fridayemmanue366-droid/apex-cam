@@ -1,4 +1,5 @@
 import { usePipeline } from "../context/PipelineContext";
+import { WHATSAPP_DIRECT } from "../lib/whatsappCam";
 
 // Start/stop for the backend AI engine + Go Live (virtual camera), shown on
 // Home and Camera tabs.
@@ -56,7 +57,7 @@ export function AiEngineControl() {
       {vcamError && <p className="error">{vcamError}</p>}
       <p className="muted">
         “Go Live” publishes the processed output as a system camera device (“Realz Two Cam”) that Zoom,
-        Telegram, Meet, Teams and OBS can select (WhatsApp Desktop: through YouCam). Apps only ever receive this AI output (with
+        Telegram, Meet, Teams and OBS can select{WHATSAPP_DIRECT ? ", and WhatsApp Desktop too" : " (WhatsApp Desktop: through YouCam)"}. Apps only ever receive this AI output (with
         its "Made with AI" label until removed) — never your raw camera.
       </p>
     </section>

@@ -1,0 +1,45 @@
+# Builds the Windows 11 Media Foundation virtual camera ("Realz Two Cam" that
+# WhatsApp Desktop can see) on GitHub's Windows machines, so the owner's PC needs
+# no C++ tools. Output (artifact "realz-two-camera"): the camera DLL + the small
+# host app (modes /register, /unregister, /session <pid>). build-bundle.ps1 puts
+# them into the installer (Windows 11 only).
+name: whatsapp-camera
+
+on:
+  push:
+    branches: [master, whatsapp-camera, "release-*"]
+    paths: ["whatsapp-camera/**", ".github/workflows/whatsapp-camera.yml"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - uses: nuget/setup-nuget@v2
+
+      - name: Restore NuGet packages (WIL, C++/WinRT)
+        working-directory: whatsapp-camera
+        run: nuget restore VCamSample.sln
+
+      - name: Build (Release x64, VS 2022 toolset)
+        working-directory: whatsapp-camera
+        run: msbuild VCamSample.sln /m /p:Configuration=Release /p:Platform=x64 /p:PlatformToolset=v143 /p:WindowsTargetPlatformVersion=10.0
+
+      - name: Collect output
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Get-ChildItem -Recurse whatsapp-camera -Include VCamSample.exe,VCamSampleSource.dll |
+            Where-Object { $_.FullName -match '\\x64\\Release\\' } |
+            ForEach-Object { Copy-Item $_.FullName out\ }
+          Copy-Item whatsapp-camera\LICENSE-VCamSample-MIT.txt out\
+          Get-ChildItem out | Format-Table Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: realz-two-camera
+          path: out/

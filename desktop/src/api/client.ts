@@ -403,15 +403,18 @@ export const api = {
 
   audioDevices: () => req<AudioDevices>("/audio/devices"),
   audioStatus: () => req<AudioStatus>("/audio"),
-  audioStart: (input_device: number | null, output_device: number | null) =>
+  audioStart: (input_device: number | null, output_device: number | null, low_latency = true) =>
     req<AudioStatus>("/audio/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ input_device, output_device }),
+      body: JSON.stringify({ input_device, output_device, low_latency }),
     }),
   audioStop: () => req<AudioStatus>("/audio/stop", { method: "POST" }),
   getVoiceParams: () => req<VoiceParams>("/audio/params"),
   setVoiceParams: (p: VoiceParams) => put<VoiceParams>("/audio/params", p),
+  // Lip sync: delay (ms) applied to the virtual-microphone voice so it matches the cloud video.
+  getSync: () => req<{ delay_ms: number }>("/audio/sync"),
+  setSync: (delay_ms: number) => put<{ delay_ms: number }>("/audio/sync", { delay_ms }),
   getRvc: () => req<RVCStatus>("/audio/rvc"),
   setRvc: (s: { enabled: boolean; voice: string | null; pitch_shift: number }) =>
     req<RVCStatus>("/audio/rvc", {

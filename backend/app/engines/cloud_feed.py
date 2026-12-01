@@ -23,7 +23,10 @@ import time
 import cv2
 import numpy as np
 
-CAMERA_WIDTH = 1280          # what the window/provider gets (16:9 crop happens client side)
+# Lighter for 2-core laptops (owner's laptop froze at 1280 @ 30 fps): 960 wide,
+# at most 20 fps, JPEG q80. The AI providers still get a clear 960x540 picture.
+CAMERA_WIDTH = 960
+MAX_SEND_FPS = 20
 STALE_S = 1.5                # output older than this -> show the plain camera instead
 
 
@@ -52,13 +55,16 @@ class CloudFeed:
     def process(self, frame: np.ndarray) -> np.ndarray:
         """Called by the pipeline for every camera frame while active."""
         h, w = frame.shape[:2]
-        cam = frame
-        if w > CAMERA_WIDTH:
-            cam = cv2.resize(frame, (CAMERA_WIDTH, int(h * CAMERA_WIDTH / w)), interpolation=cv2.INTER_AREA)
-        ok, buf = cv2.imencode(".jpg", cam, [cv2.IMWRITE_JPEG_QUALITY, 88])
-        with self._lock:
+        now = time.time()
+        if now - self._camera_at >= 1.0 / MAX_SEND_FPS:       # don't encode frames nobody needs
+            cam = frame
+            if w > CAMERA_WIDTH:
+                cam = cv2.resize(frame, (CAMERA_WIDTH, int(h * CAMERA_WIDTH / w)), interpolation=cv2.INTER_AREA)
+            ok, buf = cv2.imencode(".jpg", cam, [cv2.IMWRITE_JPEG_QUALITY, 80])
             if ok:
-                self._camera_jpeg, self._camera_at = buf.tobytes(), time.time()
+                with self._lock:
+                    self._camera_jpeg, self._camera_at = buf.tobytes(), now
+        with self._lock:
             out, fresh = self._out, time.time() - self._out_at < STALE_S
         if out is None or not fresh:
             return frame                           # no AI output yet -> plain camera

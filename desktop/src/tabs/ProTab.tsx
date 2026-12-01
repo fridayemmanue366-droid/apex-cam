@@ -243,6 +243,11 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   const proEnabledRef = useRef(false);
   useEffect(() => { proEnabledRef.current = !!pro?.enabled; }, [pro?.enabled]);
   useEffect(() => {
+    // DIRECT camera mode (Windows 11 "Realz Two Cam", 2026-12-01): V2/V3 open the webcam
+    // themselves and V1 GO LIVE starts the engine camera when needed — so DON'T keep
+    // the engine camera + face detection running in the background. Measured: it used
+    // 50-60% of a 2-core laptop while idle, and with lip-sync audio on top WhatsApp froze.
+    if (typeof (window as unknown as { rzCam?: { frame?: unknown } }).rzCam?.frame === "function") return;
     let startedHere = false;
     if (!pipeline.active && !pipeline.starting) {
       startedHere = true;

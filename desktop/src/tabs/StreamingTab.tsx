@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api, type AudioStatus } from "../api/client";
 import { usePipeline } from "../context/PipelineContext";
+import { WHATSAPP_DIRECT } from "../lib/whatsappCam";
 
 export function StreamingTab() {
   const { vcamActive, vcamDevice, vcamError, goLive, stopLive } = usePipeline();
@@ -63,20 +64,34 @@ export function StreamingTab() {
       <section className="panel">
         <h3>Selecting Realz Two in your apps</h3>
         <p className="muted">In each app's camera list, pick <strong>“Realz Two Cam”</strong> (older installs: “Apex Cam”) — that's Realz Two's camera.</p>
-        <p className="muted">
-          <strong>Don't see “Realz Two Cam” in an app?</strong> Some newer apps — <strong>WhatsApp Desktop</strong> is
-          one — only list certain camera types. For those, use <strong>YouCam</strong> as a bridge: YouCam shows
-          Realz Two Cam, and the app shows YouCam.
-        </p>
+        {WHATSAPP_DIRECT ? (
+          <p className="muted">
+            <strong>WhatsApp Desktop</strong> lists “Realz Two Cam” directly on this PC (Windows 11) — no YouCam needed.
+            YouCam and OBS still work too if you prefer them.
+          </p>
+        ) : (
+          <p className="muted">
+            <strong>Don't see “Realz Two Cam” in an app?</strong> Some newer apps — <strong>WhatsApp Desktop</strong> is
+            one — only list certain camera types. For those, use <strong>YouCam</strong> as a bridge: YouCam shows
+            Realz Two Cam, and the app shows YouCam. (On Windows 11, the newest Realz Two installer adds a
+            camera WhatsApp sees directly.)
+          </p>
+        )}
         <ul className="list">
           <li><strong>Zoom</strong> — Settings → Video → Camera → “Realz Two Cam”.</li>
           <li><strong>YouCam</strong> — camera/source list → “Realz Two Cam”.</li>
           <li><strong>Discord</strong> — User Settings → Voice &amp; Video → Camera.</li>
           <li><strong>Google Meet</strong> — gear icon → Video → Camera.</li>
           <li><strong>Microsoft Teams</strong> — Settings → Devices → Camera.</li>
-          <li><strong>WhatsApp Desktop</strong> — does <em>not</em> list “Realz Two Cam” directly. Use YouCam
-            in between: open <strong>YouCam</strong> and choose “Realz Two Cam” as its camera, then in WhatsApp go to
-            Settings → Video &amp; audio → Camera → <strong>“CyberLink YouCam”</strong>.</li>
+          {WHATSAPP_DIRECT ? (
+            <li><strong>WhatsApp Desktop</strong> — in a video call, camera → <strong>“Realz Two Cam”</strong>.
+              For your voice in sync, turn on <strong>Lip sync</strong> on the V2/V3 page and pick the microphone
+              “CABLE Output” in WhatsApp.</li>
+          ) : (
+            <li><strong>WhatsApp Desktop</strong> — does <em>not</em> list “Realz Two Cam” directly. Use YouCam
+              in between: open <strong>YouCam</strong> and choose “Realz Two Cam” as its camera, then in WhatsApp go to
+              Settings → Video &amp; audio → Camera → <strong>“CyberLink YouCam”</strong>.</li>
+          )}
           <li><strong>Telegram Desktop</strong> — Settings → Calls → Camera.</li>
         </ul>
         <p className="muted">

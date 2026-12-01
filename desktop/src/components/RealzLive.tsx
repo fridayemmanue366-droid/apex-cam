@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
+import { api } from "../api/client";
 import RzWorker from "./rzLive.worker?worker&inline";
 import { SafeSharePicker, type PickerHandle } from "./SafeSharePicker";
 
@@ -16,7 +17,8 @@ import { SafeSharePicker, type PickerHandle } from "./SafeSharePicker";
 
 const ENGINE = "http://127.0.0.1:8790";
 const ENGINE_WS = "ws://127.0.0.1:8790/cloud-feed/ws";
-const OUT_W = 1280, OUT_H = 720, FPS = 25;
+// 960x540 @ 20 fps (was 1280x720 @ 25): about half the work, still sharp on a call.
+const OUT_W = 960, OUT_H = 540, FPS = 20;
 const DEFAULT_PROMPT = "Replace the person in the video with the person in the reference image";
 
 // Chromium-only "insertable streams" (Electron 31 has them; TS's DOM lib doesn't).
@@ -25,6 +27,37 @@ const DEFAULT_PROMPT = "Replace the person in the video with the person in the r
 const W = window as any;
 const HAS_INSERTABLE = typeof W.MediaStreamTrackGenerator === "function"
   && typeof W.MediaStreamTrackProcessor === "function";
+
+// DIRECT mode (2026-12-01): when the app has the Windows 11 camera channel
+// (window.rzCam, new installer / test build), V2/V3 skip the Python engine
+// entirely: the window opens the webcam itself (shared, hardware-decoded — WhatsApp
+// can use the same webcam at once), sends it straight to the AI, and hands small
+// BGRA frames of the result to "Realz Two Cam". Older installs keep the old path.
+const RZCAM = (window as unknown as { rzCam?: { frame: (b: ArrayBuffer, w: number, h: number) => void } }).rzCam;
+const DIRECT = typeof RZCAM?.frame === "function";
+const CAM_W = 640, CAM_H = 360, CAM_FPS = 15;          // what "Realz Two Cam" shows (light)
+const VIRTUAL_HINTS = ["youcam", "cyberlink", "realz", "apex", "obs", "unity", "virtual", "manycam",
+  "xsplit", "snap camera", "droidcam", "iriun", "ivcam", "broadcast", "e2esoft", "vcam", "infrared", "ir camera"];
+
+/** The real webcam, opened the shared (Media Foundation) way — never a virtual camera. */
+async function openRealWebcam(): Promise<MediaStream> {
+  const md = navigator.mediaDevices;
+  let devices = (await md.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  if (devices.every((d) => !d.label)) {                 // labels appear after the first permission
+    const tmp = await md.getUserMedia({ video: true });
+    tmp.getTracks().forEach((t) => t.stop());
+    devices = (await md.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  }
+  const real = devices.find((d) => !VIRTUAL_HINTS.some((h) => d.label.toLowerCase().includes(h)));
+  if (!real) throw new Error("No webcam found — please plug in or enable your camera.");
+  return md.getUserMedia({
+    // 640x360 — what WhatsApp sends anyway: less webcam decode, less WebRTC encode,
+    // a smaller upload, so a lighter laptop AND a quicker AI round trip.
+    video: { deviceId: { exact: real.deviceId }, width: { ideal: 640 }, height: { ideal: 360 },
+             frameRate: { ideal: FPS, max: 24 } },
+    audio: false,
+  });
+}
 
 type Model = "v2" | "v3";
 type Phase = "idle" | "starting" | "live" | "stopping";
@@ -102,12 +135,17 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const picker = useRef<PickerHandle>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const stopRef = useRef<(() => Promise<void>) | null>(null);
+  // Live sources for Auto lip-sync: the real webcam and the AI output element.
+  const liveRef = useRef<{ cam: MediaStreamTrack | null; out: HTMLVideoElement | null }>({ cam: null, out: null });
   // V2 picture quality (owner, 2026-12-01): 720p sharper (default) / 540p lighter.
   const [v2Res, setV2Res] = useState<"720p" | "540p">(() => {
     try { return localStorage.getItem("realz.v2res") === "540p" ? "540p" : "720p"; } catch { return "720p"; }
   });
 
   useEffect(() => { setRefUrl(loadRef(model)); setErr(null); }, [model]);
+  // DIRECT mode: make sure the engine's background camera (+ face detection) is off
+  // while on V2/V3 — they use the webcam directly, and the engine loop cost 50-60% CPU.
+  useEffect(() => { if (DIRECT) fetch(`${ENGINE}/pipeline/stop`, { method: "POST" }).catch(() => undefined); }, []);
   useEffect(() => () => { void stopRef.current?.(); }, []);          // leaving the page ends the session
   useEffect(() => {
     if (phase !== "live") return;
@@ -137,12 +175,26 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       setPhase("stopping");
       for (const c of cleanups.reverse()) { try { await c(); } catch { /* keep tearing down */ } }
       if (session) await cloud.liveStop(session.session_id).catch(() => undefined);
-      await fetch(`${ENGINE}/cloud-feed/stop`, { method: "POST" }).catch(() => undefined);
+      if (!DIRECT) await fetch(`${ENGINE}/cloud-feed/stop`, { method: "POST" }).catch(() => undefined);
       refreshAccount();
       setPhase("idle"); setStatus("");
     };
     stopRef.current = stop;
     try {
+      let camTrack: MediaStreamTrack;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let ws: any = null;
+      if (DIRECT) {
+        // 1+2) DIRECT: the webcam straight from Windows (shared with WhatsApp).
+        // The Cloud section pre-opens the webcam in the engine for V1 (old exclusive
+        // DirectShow way) — release it first or Windows would refuse us the camera.
+        await fetch(`${ENGINE}/pipeline/stop`, { method: "POST" }).catch(() => undefined);
+        const cam = await openRealWebcam();
+        camTrack = cam.getVideoTracks()[0];
+        liveRef.current.cam = camTrack;
+        cleanups.push(() => { liveRef.current = { cam: null, out: null }; });
+        cleanups.push(() => cam.getTracks().forEach((t) => t.stop()));
+      } else {
       // 1) Engine: camera + virtual camera on, Lucy/local swap off, bridge on.
       const r = await fetch(`${ENGINE}/cloud-feed/start`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model }),
@@ -158,7 +210,6 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       cctx.fillStyle = "#000"; cctx.fillRect(0, 0, OUT_W, OUT_H);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let camWriter: any = null;
-      let camTrack: MediaStreamTrack;
       if (HAS_INSERTABLE) {
         const gen = new W.MediaStreamTrackGenerator({ kind: "video" });
         camWriter = gen.writable.getWriter();
@@ -167,10 +218,10 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         camTrack = camCanvas.captureStream(FPS).getVideoTracks()[0];
       }
       cleanups.push(() => camTrack.stop());
-      const ws = new WebSocket(ENGINE_WS);
+      ws = new WebSocket(ENGINE_WS);
       ws.binaryType = "arraybuffer";
       cleanups.push(() => ws.close());
-      ws.onmessage = async (ev) => {
+      ws.onmessage = async (ev: MessageEvent) => {
         const bmp = await createImageBitmap(new Blob([ev.data as ArrayBuffer], { type: "image/jpeg" }));
         // cover-crop to 16:9 so any webcam shape fills the frame without stretching
         const s = Math.max(OUT_W / bmp.width, OUT_H / bmp.height);
@@ -183,6 +234,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         }
       };
       await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error("Couldn't connect to the camera engine — please close and reopen Realz Two Cam.")); });
+      }
 
       // 3) Server: one-session credential (keys stay on the server), meter starts now.
       setStatus("Connecting to " + INFO[model].title + "…");
@@ -195,7 +247,8 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       worker.onmessage = (ev: MessageEvent) => {
         const d = ev.data as { type: string; buf?: ArrayBuffer };
         if (d.type === "stopped") { setErr("Your credit ran out."); void stop(); }
-        else if (d.type === "frame" && d.buf && ws.readyState === WebSocket.OPEN) ws.send(d.buf);
+        else if (d.type === "frame" && d.buf && ws && ws.readyState === WebSocket.OPEN) ws.send(d.buf);
+        else if (d.type === "raw" && d.buf && RZCAM) RZCAM.frame(d.buf, CAM_W, CAM_H);
       };
       worker.postMessage({ type: "tick", url: CLOUD, token: getToken() ?? "", sessionId: sid });
 
@@ -226,6 +279,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         (v.srcObject as MediaStream | null)?.getVideoTracks?.()[0],
       ];
       let outTrack = candidates.find(isTrack) as MediaStreamTrack | undefined;
+      liveRef.current.out = v;
       if (!outTrack && typeof (v as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream === "function") {
         try { outTrack = (v as HTMLVideoElement & { captureStream: () => MediaStream }).captureStream().getVideoTracks()[0]; } catch { /* fall back */ }
       }
@@ -235,14 +289,29 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           const mine = outTrack.clone();            // the on-screen preview keeps the original
           cleanups.push(() => mine.stop());
           const proc = new W.MediaStreamTrackProcessor({ track: mine, maxBufferSize: 2 });
-          worker.postMessage({ type: "pump", readable: proc.readable, w: OUT_W, h: OUT_H, fps: FPS },
-                             [proc.readable]);
+          if (DIRECT) worker.postMessage({ type: "rawpump", readable: proc.readable, w: CAM_W, h: CAM_H, fps: CAM_FPS },
+                                         [proc.readable]);
+          else worker.postMessage({ type: "pump", readable: proc.readable, w: OUT_W, h: OUT_H, fps: FPS },
+                                  [proc.readable]);
           pumping = true;
         } catch (e) {
           console.warn("worker pump unavailable, using timer pump:", e);
         }
       }
-      if (!pumping) {
+      if (!pumping && DIRECT) {
+        const outCanvas = document.createElement("canvas");
+        outCanvas.width = CAM_W; outCanvas.height = CAM_H;
+        const octx = outCanvas.getContext("2d", { willReadFrequently: true })!;
+        const pump = setInterval(() => {
+          if (v.readyState < 2) return;
+          octx.drawImage(v, 0, 0, CAM_W, CAM_H);
+          const img = octx.getImageData(0, 0, CAM_W, CAM_H);
+          const px = new Uint32Array(img.data.buffer);
+          for (let i = 0; i < px.length; i++) { const p = px[i]; px[i] = (p & 0xff00ff00) | ((p & 0xff) << 16) | ((p >>> 16) & 0xff); }
+          RZCAM!.frame(img.data.buffer, CAM_W, CAM_H);
+        }, 1000 / CAM_FPS);
+        cleanups.push(() => clearInterval(pump));
+      } else if (!pumping) {
         const outCanvas = document.createElement("canvas");
         outCanvas.width = OUT_W; outCanvas.height = OUT_H;
         const octx = outCanvas.getContext("2d")!;
@@ -327,14 +396,21 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           {err && <p className="error" style={{ marginTop: 12 }}>{err}</p>}
           <p className="muted" style={{ marginTop: 12 }}>
             Billing starts when you press GO LIVE and stops when you press Stop. Your output goes to the
-            virtual camera — pick “Realz Two Cam” (called “Apex Cam” on older installs) in Zoom, Google Meet, OBS, TikTok Live
-            and more. For WhatsApp Desktop, choose Realz Two Cam inside YouCam, then pick YouCam in WhatsApp.
+            {DIRECT
+              ? <>virtual camera — pick “Realz Two Cam” in WhatsApp, Zoom, Google Meet, OBS, TikTok Live and more.</>
+              : <>virtual camera — pick “Realz Two Cam” (called “Apex Cam” on older installs) in Zoom, Google Meet, OBS, TikTok Live
+                and more. For WhatsApp Desktop, choose Realz Two Cam inside YouCam, then pick YouCam in WhatsApp.</>}
           </p>
         </div>
 
-        <div className="rz-live-panel rz-live-out">
-          <div ref={mountRef} className="rz-live-mount" />
-          {phase !== "live" && <div className="rz-live-placeholder">{status || "Your live result appears here"}</div>}
+        <div className="rz-live-right">
+          <div className="rz-live-panel rz-live-out">
+            <div ref={mountRef} className="rz-live-mount" />
+            {phase !== "live" && <div className="rz-live-placeholder">{status || "Your live result appears here"}</div>}
+          </div>
+          {/* Lip sync sits right under the result so customers needn't scroll (owner, 2026-12-01).
+              Self-contained component: reuse it as-is for V1 later. */}
+          {DIRECT && <LipSync model={model} live={phase === "live"} liveRef={liveRef} />}
         </div>
       </div>
     </div>
@@ -458,4 +534,162 @@ async function startVidu(session: RzSession, camTrack: MediaStreamTrack, mount: 
   // Per Vidu's S2 quick start: aliRtc.joinChannel(rtc.token, rtc.user_id).
   await engine.joinChannel(rtc.token, rtc.user_id);
   return got;
+}
+
+// ---------------------------------------------------------------------------
+// Lip sync (2026-12-01): the AI video reaches the call later than the voice (cloud
+// round trip), so viewers heard the voice first. Fix used by OBS/XSplit too: delay
+// the VOICE by the same amount, through the virtual microphone (VB-CABLE).
+const SYNC_DEFAULT: Record<Model, number> = { v2: 700, v3: 500 };
+
+// Auto lip-sync: measures how late the AI video really is by comparing MOVEMENT in
+// the real webcam with movement in the AI output (tiny 48x27 grey frames, 20 per
+// second, for 6 s) and finding the time shift where they match best. Mirroring or
+// a different face doesn't matter — only WHEN things move.
+async function measureVideoDelay(cam: MediaStreamTrack, out: HTMLVideoElement): Promise<{ ms: number; conf: number } | null> {
+  const STEP = 50, N = 120, MAX_LAG = 60, W = 48, H = 27;          // 6 s window, up to 3 s lag
+  const camV = document.createElement("video");
+  camV.muted = true; camV.playsInline = true;
+  const mine = cam.clone();
+  camV.srcObject = new MediaStream([mine]);
+  await camV.play().catch(() => undefined);
+  const mk = () => new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true })!;
+  const ca = mk(), cb = mk();
+  let pa: Uint8ClampedArray | null = null, pb: Uint8ClampedArray | null = null;
+  const a: number[] = [], b: number[] = [];
+  const motion = (ctx: OffscreenCanvasRenderingContext2D, el: HTMLVideoElement, prev: Uint8ClampedArray | null) => {
+    ctx.drawImage(el, 0, 0, W, H);
+    const d = ctx.getImageData(0, 0, W, H).data;
+    let e = 0;
+    if (prev) for (let i = 0; i < d.length; i += 4) e += Math.abs(d[i + 1] - prev[i + 1]);
+    return { e: e / (W * H), d };
+  };
+  try {
+    for (let i = 0; i < N; i++) {
+      const ra = motion(ca, camV, pa); pa = ra.d; a.push(ra.e);
+      const rb = motion(cb, out, pb); pb = rb.d; b.push(rb.e);
+      await new Promise((r) => setTimeout(r, STEP));
+    }
+  } finally {
+    mine.stop();
+  }
+  const norm = (x: number[]) => {
+    const m = x.reduce((s, v) => s + v, 0) / x.length;
+    const sd = Math.sqrt(x.reduce((s, v) => s + (v - m) ** 2, 0) / x.length) || 1;
+    return x.map((v) => (v - m) / sd);
+  };
+  const A = norm(a.slice(1)), B = norm(b.slice(1));
+  let best = -1, bestLag = 0;
+  for (let L = 0; L <= MAX_LAG && L < A.length - 20; L++) {
+    let c = 0, n = 0;
+    for (let t = 0; t + L < B.length; t++) { c += A[t] * B[t + L]; n++; }
+    c /= n;
+    if (c > best) { best = c; bestLag = L; }
+  }
+  return best > 0.25 ? { ms: bestLag * STEP, conf: best } : null;
+}
+
+function LipSync({ model, live, liveRef }: {
+  model: Model;
+  live: boolean;
+  liveRef: React.MutableRefObject<{ cam: MediaStreamTrack | null; out: HTMLVideoElement | null }>;
+}) {
+  const key = `realz.sync.${model}`;
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [delay, setDelay] = useState<number>(() => {
+    try { const v = Number(localStorage.getItem(key)); return v > 0 ? v : SYNC_DEFAULT[model]; } catch { return SYNC_DEFAULT[model]; }
+  });
+
+  useEffect(() => {                                   // reflect the engine's current state
+    api.audioStatus?.().then((st) => setOn(!!st.running)).catch(() => undefined);
+  }, []);
+
+  const apply = (ms: number) => {
+    setDelay(ms);
+    try { localStorage.setItem(key, String(ms)); } catch { /* per-viewer convenience only */ }
+    if (on) api.setSync(ms).catch(() => undefined);
+  };
+
+  const [measuring, setMeasuring] = useState(false);
+  const autoSync = async () => {
+    const { cam, out } = liveRef.current;
+    if (!cam || !out) { setMsg("Go live first, then press Auto-sync."); return; }
+    setMeasuring(true); setMsg("Measuring… move your head and talk for 6 seconds.");
+    try {
+      const r = await measureVideoDelay(cam, out);
+      if (!r) { setMsg("Couldn't measure — move your head a bit more and try again."); return; }
+      apply(Math.min(3000, r.ms));
+      setMsg(`Measured: your AI video is ${(r.ms / 1000).toFixed(2)} s behind — voice delay set to match.`
+             + (on ? "" : " Now press “Send my voice in sync”."));
+    } catch {
+      setMsg("Couldn't measure — please try again.");
+    } finally {
+      setMeasuring(false);
+    }
+  };
+
+  const toggle = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      if (on) {
+        await api.setSync(0);
+        await api.audioStop();
+        setOn(false);
+      } else {
+        const st = await api.audioStart(null, null, false);   // light mode: 40 ms blocks
+        if (!st.running || !st.output_name || !/cable/i.test(st.output_name)) {
+          await api.audioStop().catch(() => undefined);
+          setMsg("The free virtual microphone (VB-CABLE) isn't installed. Get it from vb-audio.com/Cable, install, restart your PC, then try again.");
+          return;
+        }
+        await api.setSync(delay);
+        setOn(true);
+      }
+    } catch {
+      setMsg("Couldn't start the voice — please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rz-sync">
+      <div className="rz-sync-head">
+        <div>
+          <div className="rz-live-label" style={{ margin: 0 }}>Lip sync — voice matches your video</div>
+          <p className="muted" style={{ margin: "4px 0 0" }}>
+            {on ? <>Nothing else to click here. In WhatsApp/Zoom, set the <b>microphone</b> to <b>“CABLE Output (VB-Audio Virtual Cable)”</b>.</>
+                : "Sends your voice through Realz Two, slightly delayed so it arrives together with your AI video."}
+          </p>
+        </div>
+        {on ? (
+          <div style={{ textAlign: "right" }}>
+            <div className="rz-sync-on">✓ Lip sync is ON</div>
+            <button type="button" className="pro-linkbtn" disabled={busy} onClick={toggle}
+                    style={{ fontSize: 12.5, marginTop: 4 }}>
+              {busy ? "…" : "Turn off"}
+            </button>
+          </div>
+        ) : (
+          <button type="button" className="rz-live-go" disabled={busy} onClick={toggle} style={{ minWidth: 150 }}>
+            {busy ? "…" : "Send my voice in sync"}
+          </button>
+        )}
+      </div>
+      <label className="rz-sync-slider">
+        <span>Voice delay: <b>{(delay / 1000).toFixed(2)} s</b></span>
+        <input type="range" min={0} max={3000} step={50} value={delay}
+               onChange={(e) => apply(Number(e.target.value))} />
+        <span className="muted">If your lips move after you're heard, move right; if before, move left.</span>
+      </label>
+      <button type="button" className="rz-live-go" disabled={!live || measuring} onClick={autoSync}
+              style={{ marginTop: 10, padding: "8px 14px", fontSize: 13.5 }}
+              title={live ? "Measure the exact delay automatically" : "Go live first"}>
+        {measuring ? "Measuring… (6 s)" : "⟲ Auto-sync (measure the delay for me)"}
+      </button>
+      {msg && <p className={/Couldn|isn't installed|try again/.test(msg) ? "error" : "muted"} style={{ marginTop: 8 }}>{msg}</p>}
+    </div>
+  );
 }

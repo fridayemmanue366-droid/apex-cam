@@ -68,3 +68,6 @@ server/.env
 
 # scratch dir used by publish-update.ps1
 .publish-tmp/
+
+# Windows 11 camera build downloaded from GitHub Actions (bundled by build-bundle.ps1)
+whatsapp-camera/release/

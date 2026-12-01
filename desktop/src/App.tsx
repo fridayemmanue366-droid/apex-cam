@@ -11,6 +11,7 @@ import { ProTab } from "./tabs/ProTab";
 import { LocalModelsSetup, LocalModelsNotice } from "./components/LocalModelsSetup";
 import { RealzHome, type RealzMode } from "./components/RealzHome";
 import { RealzLogoMark } from "./components/RealzLogo";
+import { UpdateBanner } from "./components/UpdateBanner";
 
 export function App() {
   const [active, setActive] = useState<TabName>("Home");
@@ -54,6 +55,7 @@ export function App() {
         {!consented && <ConsentModal onAccept={acceptConsent} />}
         {consented && showPromo && <PromoModal onClose={() => setShowPromo(false)} />}
         <ConfirmDialog />
+        {consented && <UpdateBanner />}
         {consented && mode === "home" && <RealzHome onOpen={openMode} />}
         {consented && mode === "local" && localSetup && <LocalModelsSetup onContinue={closeLocalSetup} />}
 

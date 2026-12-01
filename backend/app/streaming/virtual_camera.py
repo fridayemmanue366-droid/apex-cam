@@ -70,6 +70,10 @@ class VirtualCamera:
         if self._cam is None:
             raise RuntimeError("Virtual camera is not open")
         self._cam.send(frame_bgr)
+        # Also feed the Windows 11 "Realz Two Cam" (Media Foundation) that WhatsApp
+        # Desktop can see. Never raises — the classic camera above is unaffected.
+        from app.streaming.mf_shared_frame import shared_frame
+        shared_frame.write(frame_bgr)
 
     def close(self) -> None:
         if self._cam is not None:

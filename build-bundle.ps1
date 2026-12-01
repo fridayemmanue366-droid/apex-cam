@@ -152,23 +152,71 @@ foreach ($f in @("UnityCaptureFilter64.dll", "UnityCaptureFilter32.dll")) {
     Copy-Item $cacheF $dst -Force
   }
 }
-# Self-elevating register/unregister scripts. ASCII (no BOM) so cmd.exe runs them.
+# Windows 11 "Realz Two Cam" (Media Foundation; the camera WhatsApp Desktop lists
+# directly). Built by GitHub Actions (.github/workflows/whatsapp-camera.yml,
+# artifact "realz-two-camera") and downloaded into whatsapp-camera\release\.
+$mfSrc = Join-Path $root "whatsapp-camera\release"
+$mfHost = Join-Path $mfSrc "VCamSample.exe"
+$mfDll  = Join-Path $mfSrc "VCamSampleSource.dll"
+if (-not (Test-Path $mfHost) -or -not (Test-Path $mfDll)) {
+  Die "Windows 11 camera files missing in $mfSrc (download the 'realz-two-camera' build artifact there)."
+}
+$mf = Join-Path $vcam "mf"
+New-Item -ItemType Directory -Force $mf | Out-Null
+Copy-Item $mfHost (Join-Path $mf "RealzTwoCam.exe") -Force
+Copy-Item $mfDll  (Join-Path $mf "RealzTwoCamSource.dll") -Force
+Copy-Item (Join-Path $root "whatsapp-camera\LICENSE-VCamSample-MIT.txt") $mf -Force
+
+# Self-elevating register/unregister scripts (one UAC prompt; -Wait so the
+# installer only finishes once the camera is set up). ASCII so cmd.exe runs them.
+#  - Windows 11: the new camera is copied OUTSIDE the user profile (Windows' camera
+#    service must read it), registered permanently ("system") or, if Windows refuses,
+#    kept alive by the app while it runs ("session"). The app reads vcam-mode.txt.
+#    The classic camera is then named "Realz Two Cam (classic)" so names don't clash.
+#  - Windows 10: classic camera only, named "Realz Two Cam" (unchanged).
 @'
 @echo off
 >nul 2>&1 net session || (
-  powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs" & exit /b
+  powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs -Wait" & exit /b
 )
 cd /d "%~dp0"
-regsvr32 /s "UnityCaptureFilter64.dll" "/i:UnityCaptureName=Realz Two Cam"
-regsvr32 /s "UnityCaptureFilter32.dll" "/i:UnityCaptureName=Realz Two Cam"
+set NAME=Realz Two Cam
+set BUILD=0
+for /f "tokens=3" %%b in ('reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v CurrentBuildNumber') do set BUILD=%%b
+if %BUILD% LSS 22000 goto classic
+if not exist "mf\RealzTwoCamSource.dll" goto classic
+set RZ=%ProgramData%\RealzTwoCam
+set DEST=%RZ%\vcam\2.1
+if not exist "%DEST%" mkdir "%DEST%"
+copy /y "mf\RealzTwoCamSource.dll" "%DEST%\" >nul
+copy /y "mf\RealzTwoCam.exe" "%DEST%\" >nul
+copy /y "mf\LICENSE-VCamSample-MIT.txt" "%DEST%\" >nul
+icacls "%RZ%" /grant *S-1-1-0:(OI)(CI)R >nul 2>&1
+regsvr32 /s "%DEST%\RealzTwoCamSource.dll"
+if errorlevel 1 goto classic
+"%DEST%\RealzTwoCam.exe" /register
+if errorlevel 1 (
+  >"%RZ%\vcam-mode.txt" echo session^|%DEST%
+) else (
+  >"%RZ%\vcam-mode.txt" echo system^|%DEST%
+)
+set NAME=Realz Two Cam (classic)
+:classic
+regsvr32 /s "UnityCaptureFilter64.dll" "/i:UnityCaptureName=%NAME%"
+regsvr32 /s "UnityCaptureFilter32.dll" "/i:UnityCaptureName=%NAME%"
 exit /b
 '@ | Set-Content -Encoding ascii (Join-Path $vcam "register-camera.bat")
 @'
 @echo off
 >nul 2>&1 net session || (
-  powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs" & exit /b
+  powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs -Wait" & exit /b
 )
 cd /d "%~dp0"
+set RZ=%ProgramData%\RealzTwoCam
+set DEST=%RZ%\vcam\2.1
+if exist "%DEST%\RealzTwoCam.exe" "%DEST%\RealzTwoCam.exe" /unregister
+if exist "%DEST%\RealzTwoCamSource.dll" regsvr32 /s /u "%DEST%\RealzTwoCamSource.dll"
+del /q "%RZ%\vcam-mode.txt" >nul 2>&1
 regsvr32 /s /u "UnityCaptureFilter64.dll"
 regsvr32 /s /u "UnityCaptureFilter32.dll"
 exit /b

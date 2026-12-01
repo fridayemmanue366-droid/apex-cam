@@ -44,6 +44,7 @@ class AudioStatus(BaseModel):
 class AudioStart(BaseModel):
     input_device: int | None = None
     output_device: int | None = None
+    low_latency: bool = True      # False = lip sync (bigger blocks, fewer wake-ups)
 
 
 class VoiceParams(BaseModel):
@@ -77,7 +78,7 @@ def status() -> AudioStatus:
 
 @router.post("/start")
 def start(req: AudioStart) -> AudioStatus:
-    audio_pipeline.start(req.input_device, req.output_device)
+    audio_pipeline.start(req.input_device, req.output_device, low_latency=req.low_latency)
     return _status()
 
 
@@ -163,6 +164,22 @@ def set_params(p: VoiceParams) -> VoiceParams:
     ap.gain = max(0.0, min(p.gain, 4.0))
     ap.pitch = max(-12.0, min(p.pitch, 12.0))
     return get_params()
+
+
+class SyncDelay(BaseModel):
+    delay_ms: float = 0.0
+
+
+@router.get("/sync")
+def get_sync() -> SyncDelay:
+    """Lip-sync voice delay (so the voice matches the cloud-AI-delayed video)."""
+    return SyncDelay(delay_ms=audio_pipeline.sync.delay_ms)
+
+
+@router.put("/sync")
+def set_sync(p: SyncDelay) -> SyncDelay:
+    audio_pipeline.sync.delay_ms = max(0.0, min(float(p.delay_ms), 4000.0))
+    return get_sync()
 
 
 # --- Cloud voice cloning (Apex Pro) ------------------------------------------

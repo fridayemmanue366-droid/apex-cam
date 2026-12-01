@@ -51,6 +51,31 @@ class VoiceParams:
     pitch: float = 0.0          # semitones (applied by the voice engine, Phase 8)
 
 
+class DelayLine:
+    """Lip sync: holds the voice back by `delay_ms` so it arrives together with the
+    (cloud-AI-delayed) video. A ring buffer of up to MAX_MS — just copying samples,
+    no processing, so it costs next to nothing."""
+
+    MAX_MS = 4000          # up to 4 s (owner asked for more range; slider goes to 3 s)
+
+    def __init__(self, sample_rate: int) -> None:
+        self._sr = sample_rate
+        self._buf = np.zeros(int(sample_rate * self.MAX_MS / 1000) + BLOCK * 4, dtype=np.float32)
+        self._w = 0
+        self.delay_ms = 0.0
+
+    def process(self, x: np.ndarray) -> np.ndarray:
+        d = int(self._sr * max(0.0, min(self.delay_ms, self.MAX_MS)) / 1000)
+        if d == 0:
+            return x
+        n, size = len(x), len(self._buf)
+        idx = (self._w + np.arange(n)) % size
+        self._buf[idx] = x
+        out = self._buf[(idx - d) % size].copy()
+        self._w = (self._w + n) % size
+        return out
+
+
 @dataclass
 class _Shared:
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -66,6 +91,7 @@ class AudioPipeline:
         self.voice_engine.load()
         self._noise_floor = 0.0
         self._pitch = PitchShifter(SAMPLE_RATE)
+        self.sync = DelayLine(SAMPLE_RATE)          # lip-sync voice delay (0 = off)
 
     # -- device discovery ---------------------------------------------------
 
@@ -95,7 +121,10 @@ class AudioPipeline:
 
     # -- lifecycle ----------------------------------------------------------
 
-    def start(self, input_device: int | None = None, output_device: int | None = None) -> AudioStats:
+    def start(self, input_device: int | None = None, output_device: int | None = None,
+              low_latency: bool = True) -> AudioStats:
+        """low_latency=False (lip sync): 40 ms blocks, relaxed buffering -> 4x fewer wake-ups,
+        robust on busy 2-core laptops; the lip-sync delay already adds ~0.5 s on purpose."""
         if self._stream is not None:
             return self.stats()
         import sounddevice as sd
@@ -120,9 +149,9 @@ class AudioPipeline:
 
         try:
             self._stream = sd.Stream(
-                samplerate=SAMPLE_RATE, blocksize=BLOCK, dtype="float32",
+                samplerate=SAMPLE_RATE, blocksize=BLOCK if low_latency else BLOCK * 4, dtype="float32",
                 channels=1, device=(input_device, output_device),
-                callback=self._callback, latency="low",
+                callback=self._callback, latency="low" if low_latency else "high",
             )
             self._stream.start()
             log.info("Audio pipeline started (in=%s out=%s '%s')",
@@ -160,6 +189,7 @@ class AudioPipeline:
 
         if self.params.enabled:
             mono = self._process(mono)
+        mono = self.sync.process(mono)              # lip sync (after all voice effects)
 
         outdata[:, 0] = mono
         rms = float(np.sqrt(np.mean(mono * mono))) if mono.size else 0.0
