@@ -56,7 +56,7 @@ class DelayLine:
     (cloud-AI-delayed) video. A ring buffer of up to MAX_MS — just copying samples,
     no processing, so it costs next to nothing."""
 
-    MAX_MS = 2000
+    MAX_MS = 4000          # up to 4 s (owner asked for more range; slider goes to 3 s)
 
     def __init__(self, sample_rate: int) -> None:
         self._sr = sample_rate

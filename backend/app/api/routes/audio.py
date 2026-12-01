@@ -178,7 +178,7 @@ def get_sync() -> SyncDelay:
 
 @router.put("/sync")
 def set_sync(p: SyncDelay) -> SyncDelay:
-    audio_pipeline.sync.delay_ms = max(0.0, min(float(p.delay_ms), 2000.0))
+    audio_pipeline.sync.delay_ms = max(0.0, min(float(p.delay_ms), 4000.0))
     return get_sync()
 
 

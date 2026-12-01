@@ -51,7 +51,9 @@ async function openRealWebcam(): Promise<MediaStream> {
   const real = devices.find((d) => !VIRTUAL_HINTS.some((h) => d.label.toLowerCase().includes(h)));
   if (!real) throw new Error("No webcam found — please plug in or enable your camera.");
   return md.getUserMedia({
-    video: { deviceId: { exact: real.deviceId }, width: { ideal: OUT_W }, height: { ideal: OUT_H },
+    // 640x360 — what WhatsApp sends anyway: less webcam decode, less WebRTC encode,
+    // a smaller upload, so a lighter laptop AND a quicker AI round trip.
+    video: { deviceId: { exact: real.deviceId }, width: { ideal: 640 }, height: { ideal: 360 },
              frameRate: { ideal: FPS, max: 24 } },
     audio: false,
   });
@@ -133,6 +135,8 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const picker = useRef<PickerHandle>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const stopRef = useRef<(() => Promise<void>) | null>(null);
+  // Live sources for Auto lip-sync: the real webcam and the AI output element.
+  const liveRef = useRef<{ cam: MediaStreamTrack | null; out: HTMLVideoElement | null }>({ cam: null, out: null });
 
   useEffect(() => { setRefUrl(loadRef(model)); setErr(null); }, [model]);
   // DIRECT mode: make sure the engine's background camera (+ face detection) is off
@@ -183,6 +187,8 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         await fetch(`${ENGINE}/pipeline/stop`, { method: "POST" }).catch(() => undefined);
         const cam = await openRealWebcam();
         camTrack = cam.getVideoTracks()[0];
+        liveRef.current.cam = camTrack;
+        cleanups.push(() => { liveRef.current = { cam: null, out: null }; });
         cleanups.push(() => cam.getTracks().forEach((t) => t.stop()));
       } else {
       // 1) Engine: camera + virtual camera on, Lucy/local swap off, bridge on.
@@ -269,6 +275,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         (v.srcObject as MediaStream | null)?.getVideoTracks?.()[0],
       ];
       let outTrack = candidates.find(isTrack) as MediaStreamTrack | undefined;
+      liveRef.current.out = v;
       if (!outTrack && typeof (v as HTMLVideoElement & { captureStream?: () => MediaStream }).captureStream === "function") {
         try { outTrack = (v as HTMLVideoElement & { captureStream: () => MediaStream }).captureStream().getVideoTracks()[0]; } catch { /* fall back */ }
       }
@@ -364,7 +371,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
             )}
           </div>
           {err && <p className="error" style={{ marginTop: 12 }}>{err}</p>}
-          {DIRECT && <LipSync model={model} />}
+          {DIRECT && <LipSync model={model} live={phase === "live"} liveRef={liveRef} />}
           <p className="muted" style={{ marginTop: 12 }}>
             Billing starts when you press GO LIVE and stops when you press Stop. Your output goes to the
             {DIRECT
@@ -508,7 +515,58 @@ async function startVidu(session: RzSession, camTrack: MediaStreamTrack, mount: 
 // the VOICE by the same amount, through the virtual microphone (VB-CABLE).
 const SYNC_DEFAULT: Record<Model, number> = { v2: 700, v3: 500 };
 
-function LipSync({ model }: { model: Model }) {
+// Auto lip-sync: measures how late the AI video really is by comparing MOVEMENT in
+// the real webcam with movement in the AI output (tiny 48x27 grey frames, 20 per
+// second, for 6 s) and finding the time shift where they match best. Mirroring or
+// a different face doesn't matter — only WHEN things move.
+async function measureVideoDelay(cam: MediaStreamTrack, out: HTMLVideoElement): Promise<{ ms: number; conf: number } | null> {
+  const STEP = 50, N = 120, MAX_LAG = 60, W = 48, H = 27;          // 6 s window, up to 3 s lag
+  const camV = document.createElement("video");
+  camV.muted = true; camV.playsInline = true;
+  const mine = cam.clone();
+  camV.srcObject = new MediaStream([mine]);
+  await camV.play().catch(() => undefined);
+  const mk = () => new OffscreenCanvas(W, H).getContext("2d", { willReadFrequently: true })!;
+  const ca = mk(), cb = mk();
+  let pa: Uint8ClampedArray | null = null, pb: Uint8ClampedArray | null = null;
+  const a: number[] = [], b: number[] = [];
+  const motion = (ctx: OffscreenCanvasRenderingContext2D, el: HTMLVideoElement, prev: Uint8ClampedArray | null) => {
+    ctx.drawImage(el, 0, 0, W, H);
+    const d = ctx.getImageData(0, 0, W, H).data;
+    let e = 0;
+    if (prev) for (let i = 0; i < d.length; i += 4) e += Math.abs(d[i + 1] - prev[i + 1]);
+    return { e: e / (W * H), d };
+  };
+  try {
+    for (let i = 0; i < N; i++) {
+      const ra = motion(ca, camV, pa); pa = ra.d; a.push(ra.e);
+      const rb = motion(cb, out, pb); pb = rb.d; b.push(rb.e);
+      await new Promise((r) => setTimeout(r, STEP));
+    }
+  } finally {
+    mine.stop();
+  }
+  const norm = (x: number[]) => {
+    const m = x.reduce((s, v) => s + v, 0) / x.length;
+    const sd = Math.sqrt(x.reduce((s, v) => s + (v - m) ** 2, 0) / x.length) || 1;
+    return x.map((v) => (v - m) / sd);
+  };
+  const A = norm(a.slice(1)), B = norm(b.slice(1));
+  let best = -1, bestLag = 0;
+  for (let L = 0; L <= MAX_LAG && L < A.length - 20; L++) {
+    let c = 0, n = 0;
+    for (let t = 0; t + L < B.length; t++) { c += A[t] * B[t + L]; n++; }
+    c /= n;
+    if (c > best) { best = c; bestLag = L; }
+  }
+  return best > 0.25 ? { ms: bestLag * STEP, conf: best } : null;
+}
+
+function LipSync({ model, live, liveRef }: {
+  model: Model;
+  live: boolean;
+  liveRef: React.MutableRefObject<{ cam: MediaStreamTrack | null; out: HTMLVideoElement | null }>;
+}) {
   const key = `realz.sync.${model}`;
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -525,6 +583,24 @@ function LipSync({ model }: { model: Model }) {
     setDelay(ms);
     try { localStorage.setItem(key, String(ms)); } catch { /* per-viewer convenience only */ }
     if (on) api.setSync(ms).catch(() => undefined);
+  };
+
+  const [measuring, setMeasuring] = useState(false);
+  const autoSync = async () => {
+    const { cam, out } = liveRef.current;
+    if (!cam || !out) { setMsg("Go live first, then press Auto-sync."); return; }
+    setMeasuring(true); setMsg("Measuring… move your head and talk for 6 seconds.");
+    try {
+      const r = await measureVideoDelay(cam, out);
+      if (!r) { setMsg("Couldn't measure — move your head a bit more and try again."); return; }
+      apply(Math.min(3000, r.ms));
+      setMsg(`Measured: your AI video is ${(r.ms / 1000).toFixed(2)} s behind — voice delay set to match.`
+             + (on ? "" : " Now press “Send my voice in sync”."));
+    } catch {
+      setMsg("Couldn't measure — please try again.");
+    } finally {
+      setMeasuring(false);
+    }
   };
 
   const toggle = async () => {
@@ -577,11 +653,16 @@ function LipSync({ model }: { model: Model }) {
       </div>
       <label className="rz-sync-slider">
         <span>Voice delay: <b>{(delay / 1000).toFixed(2)} s</b></span>
-        <input type="range" min={0} max={1500} step={50} value={delay}
+        <input type="range" min={0} max={3000} step={50} value={delay}
                onChange={(e) => apply(Number(e.target.value))} />
         <span className="muted">If your lips move after you're heard, move right; if before, move left.</span>
       </label>
-      {msg && <p className="error" style={{ marginTop: 8 }}>{msg}</p>}
+      <button type="button" className="rz-live-go" disabled={!live || measuring} onClick={autoSync}
+              style={{ marginTop: 10, padding: "8px 14px", fontSize: 13.5 }}
+              title={live ? "Measure the exact delay automatically" : "Go live first"}>
+        {measuring ? "Measuring… (6 s)" : "⟲ Auto-sync (measure the delay for me)"}
+      </button>
+      {msg && <p className={/Couldn|isn't installed|try again/.test(msg) ? "error" : "muted"} style={{ marginTop: 8 }}>{msg}</p>}
     </div>
   );
 }
