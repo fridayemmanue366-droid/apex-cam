@@ -94,20 +94,13 @@ let ready: boolean | null = null;
 // ---------------------------------------------------------------------------
 // Keep WhatsApp smooth on weaker laptops (2026-12-01). While V2/V3 is live in
 // DIRECT mode:
-//  1) Realz Two's Chromium processes (window, GPU, utility) drop to BELOW_NORMAL
-//     priority, so when the PC is full Windows serves WhatsApp first. The Python
-//     engine (lip-sync audio) is NOT in this list and stays NORMAL -> no crackle.
+//  1) (REMOVED 2026-12-01 after the owner's live test: lowering Realz Two's
+//     priority starved our window on a 2-core laptop during a WhatsApp call — the
+//     AI video stalled for ~10 s at a time. Priority stays NORMAL.)
 //  2) Every 2 s we sample whole-PC CPU and free RAM. Overloaded for ~6 s -> tell
 //     the page to send 10 fps instead of 15 (and show a tip); calm for ~10 s ->
 //     back to 15. Low RAM -> a tip to close other apps.
 let guard: ReturnType<typeof setInterval> | null = null;
-
-function setOurPriority(low: boolean): void {
-  const pr = low ? os.constants.priority.PRIORITY_BELOW_NORMAL : os.constants.priority.PRIORITY_NORMAL;
-  for (const m of app.getAppMetrics()) {
-    try { os.setPriority(m.pid, pr); } catch { /* process gone / not allowed */ }
-  }
-}
 
 function cpuTimes(): { idle: number; total: number } {
   let idle = 0, total = 0;
@@ -120,9 +113,8 @@ function cpuTimes(): { idle: number; total: number } {
 
 function startGuard(wc: WebContents): void {
   stopGuard();
-  setOurPriority(true);
   let prev = cpuTimes();
-  let hot = 0, cool = 0, busy = false, lowMem = false, n = 0;
+  let hot = 0, cool = 0, busy = false, lowMem = false;
   guard = setInterval(() => {
     if (wc.isDestroyed()) { stopGuard(); return; }
     const cur = cpuTimes();
@@ -133,8 +125,6 @@ function startGuard(wc: WebContents): void {
     const freeMb = os.freemem() / (1024 * 1024);
     const nowLow = freeMb < 700;
     const nowBusy = busy ? cool < 5 : hot >= 3;
-    // New Chromium helper processes can appear after GO LIVE: re-apply every ~10 s.
-    if (++n % 5 === 0) setOurPriority(true);
     if (nowBusy !== busy || nowLow !== lowMem) {
       busy = nowBusy; lowMem = nowLow;
       wc.send("rzcam-load", { busy, lowMem, cpu: Math.round(usage * 100), freeMb: Math.round(freeMb) });
@@ -143,7 +133,7 @@ function startGuard(wc: WebContents): void {
 }
 
 function stopGuard(): void {
-  if (guard) { clearInterval(guard); guard = null; setOurPriority(false); }
+  if (guard) { clearInterval(guard); guard = null; }
 }
 
 export function registerRzCam(): void {
