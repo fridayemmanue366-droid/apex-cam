@@ -174,9 +174,10 @@ export const cloud = {
   // --- Realz Two Server V2 (Vidu) / V3 (Xmax): the server creates a short-lived,
   // single-session credential with ITS keys; this app never sees a provider key.
   // Metered by the same /studio/live/tick + /studio/live/stop as V1.
-  rzStart: (model: "v2" | "v3", reference?: Blob | null) => {
+  rzStart: (model: "v2" | "v3", reference?: Blob | null, resolution?: "540p" | "720p") => {
     const f = new FormData();
     f.append("model", model);
+    if (resolution) f.append("resolution", resolution);     // optional; server default 720p
     if (reference) f.append("reference", reference, "reference.jpg");
     return call<RzSession>("/studio/rz/start", { method: "POST", body: f });
   },
