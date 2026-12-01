@@ -136,7 +136,7 @@ footer{padding:34px 0 50px;border-top:1px solid var(--line);color:var(--muted);f
 <div class="wrap">
 <header class="top">
   <a class="brand" href="/"><img src="/static/realz-192.png" alt="" width="34" height="34">Realz Two Cam</a>
-  <nav class="nav"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="#download">Download</a></nav>
+  <nav class="nav"><a href="#features">Features</a><a href="#pricing">Pricing</a><a href="#how">How it works</a><a href="#faq">FAQ</a><a href="/guide/">Help</a><a href="#download">Download</a></nav>
 </header>
 </div>
 
@@ -221,6 +221,7 @@ footer{padding:34px 0 50px;border-top:1px solid var(--line);color:var(--muted);f
 
 <section id="faq">
   <h2>Questions</h2>
+  <p class="sub">More answers in the <a href="/guide/">Help &amp; guide</a> — type any question and get an instant answer.</p>
   <details><summary>Is there a free trial?</summary><p>{{TRIAL_FAQ}}</p></details>
   <details><summary>Do I need a gaming PC?</summary><p>No — Cloud Body Swap works on any Windows 10/11 PC because the AI runs on our servers; you just need a webcam and a stable internet connection. Realz Two Local (GPU face swap) is for gaming laptops and PCs with a strong graphics card.</p></details>
   <details><summary>How do I pay?</summary><p>Inside the app, in naira, by card, bank transfer or USSD through Flutterwave. Cloud is pay-as-you-go credit; Local is a monthly plan you renew yourself — nothing is charged automatically.</p></details>
@@ -243,7 +244,7 @@ footer{padding:34px 0 50px;border-top:1px solid var(--line);color:var(--muted);f
 
 <footer>
   <div class="wrap">
-    <p><a href="#download">Download Realz Two Cam for Windows</a></p>
+    <p><a href="#download">Download Realz Two Cam for Windows</a> · <a href="/guide/">Help &amp; guide — ask anything</a></p>
     <p>© Realz Two · Contact: <a href="mailto:{{EMAIL}}">{{EMAIL}}</a></p>
   </div>
 </footer>

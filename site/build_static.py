@@ -104,10 +104,27 @@ fetch("%s/site/info").then(r => r.json()).then(d => {
     st.mkdir(exist_ok=True)
     for f in ("realz-192.png", "realz-512.png"):
         shutil.copy(ROOT / "server" / "app" / "static" / f, st / f)
+    # Help & guide page: knowledge base baked in (searchable in the browser) + FAQ
+    # structured data so Google can show the answers.
+    kb = json.loads((HERE / "guide_kb.json").read_text(encoding="utf-8"))
+    import re as _re
+    guide_faq = [{"@type": "Question", "name": x["q"],
+                  "acceptedAnswer": {"@type": "Answer",
+                                     "text": html.unescape(_re.sub("<[^>]+>", " ", x["a"])).replace("{{ENGINE_PRICES}}", "See the current prices on realztwo.onrender.com.")
+                                     .replace("{{LOCAL_PRICE}}", info.get("local_price", "₦10,000")).replace("{{TRIAL}}", trial_txt or "free")}}
+                 for x in kb["qa"]]
+    gl = json.dumps({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": guide_faq}).replace("</", "<\\/")
+    g = (HERE / "guide.html").read_text(encoding="utf-8")
+    g = g.replace("<!--FAQ_LD-->", f'<script type="application/ld+json">{gl}</script>\n{GOOGLE_VERIFY}')
+    g = g.replace("<!--KB-->", json.dumps(kb, ensure_ascii=False).replace("</", "<\\/"))
+    (HERE / "public" / "guide").mkdir(exist_ok=True)
+    (HERE / "public" / "guide" / "index.html").write_text(g, encoding="utf-8")
+
     (HERE / "public" / "robots.txt").write_text(f"User-agent: *\nAllow: /\nSitemap: {SITE}/sitemap.xml\n", encoding="utf-8")
     (HERE / "public" / "sitemap.xml").write_text(
         '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
-        f'  <url><loc>{SITE}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n</urlset>\n',
+        f'  <url><loc>{SITE}/</loc><changefreq>weekly</changefreq><priority>1.0</priority></url>\n'
+        f'  <url><loc>{SITE}/guide/</loc><changefreq>weekly</changefreq><priority>0.8</priority></url>\n</urlset>\n',
         encoding="utf-8")
     print("built site/public:", sorted(p.name for p in (HERE / "public").iterdir()))
 
