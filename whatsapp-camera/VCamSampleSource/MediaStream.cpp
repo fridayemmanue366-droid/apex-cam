@@ -23,8 +23,10 @@ HRESULT MediaStream::Initialize(IMFMediaSource* source, int index)
 	// set 1 here to force RGB32 only
 	auto types = wil::make_unique_cotaskmem_array<wil::com_ptr_nothrow<IMFMediaType>>(2);
 
-#define NUM_IMAGE_COLS 1280 // 640
-#define NUM_IMAGE_ROWS 960 //480
+// Realz Two: light for WhatsApp on 2-core laptops (WhatsApp sends ~640x360 anyway)
+#define NUM_IMAGE_COLS 640
+#define RZ_FPS 15
+#define NUM_IMAGE_ROWS 360
 
 	wil::com_ptr_nothrow<IMFMediaType> rgbType;
 	RETURN_IF_FAILED(MFCreateMediaType(&rgbType));
@@ -34,8 +36,8 @@ HRESULT MediaStream::Initialize(IMFMediaSource* source, int index)
 	rgbType->SetUINT32(MF_MT_DEFAULT_STRIDE, NUM_IMAGE_COLS * 4);
 	rgbType->SetUINT32(MF_MT_INTERLACE_MODE, MFVideoInterlace_Progressive);
 	rgbType->SetUINT32(MF_MT_ALL_SAMPLES_INDEPENDENT, TRUE);
-	MFSetAttributeRatio(rgbType.get(), MF_MT_FRAME_RATE, 30, 1);
-	auto bitrate = (uint32_t)(NUM_IMAGE_COLS * NUM_IMAGE_ROWS * 4 * 8 * 30);
+	MFSetAttributeRatio(rgbType.get(), MF_MT_FRAME_RATE, RZ_FPS, 1);
+	auto bitrate = (uint32_t)(NUM_IMAGE_COLS * NUM_IMAGE_ROWS * 4 * 8 * RZ_FPS);
 	rgbType->SetUINT32(MF_MT_AVG_BITRATE, bitrate);
 	MFSetAttributeRatio(rgbType.get(), MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
 	types[0] = rgbType.detach();
@@ -50,9 +52,9 @@ HRESULT MediaStream::Initialize(IMFMediaSource* source, int index)
 		nv12Type->SetUINT32(MF_MT_ALL_SAMPLES_INDEPENDENT, TRUE);
 		MFSetAttributeSize(nv12Type.get(), MF_MT_FRAME_SIZE, NUM_IMAGE_COLS, NUM_IMAGE_ROWS);
 		nv12Type->SetUINT32(MF_MT_DEFAULT_STRIDE, (UINT)(NUM_IMAGE_COLS * 1.5));
-		MFSetAttributeRatio(nv12Type.get(), MF_MT_FRAME_RATE, 30, 1);
+		MFSetAttributeRatio(nv12Type.get(), MF_MT_FRAME_RATE, RZ_FPS, 1);
 		// frame size * pixel bit size * framerate
-		bitrate = (uint32_t)(NUM_IMAGE_COLS * 1.5 * NUM_IMAGE_ROWS * 8 * 30);
+		bitrate = (uint32_t)(NUM_IMAGE_COLS * 1.5 * NUM_IMAGE_ROWS * 8 * RZ_FPS);
 		nv12Type->SetUINT32(MF_MT_AVG_BITRATE, bitrate);
 		MFSetAttributeRatio(nv12Type.get(), MF_MT_PIXEL_ASPECT_RATIO, 1, 1);
 		types[1] = nv12Type.detach();

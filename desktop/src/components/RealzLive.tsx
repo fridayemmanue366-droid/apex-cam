@@ -16,7 +16,8 @@ import { SafeSharePicker, type PickerHandle } from "./SafeSharePicker";
 
 const ENGINE = "http://127.0.0.1:8790";
 const ENGINE_WS = "ws://127.0.0.1:8790/cloud-feed/ws";
-const OUT_W = 1280, OUT_H = 720, FPS = 25;
+// 960x540 @ 20 fps (was 1280x720 @ 25): about half the work, still sharp on a call.
+const OUT_W = 960, OUT_H = 540, FPS = 20;
 const DEFAULT_PROMPT = "Replace the person in the video with the person in the reference image";
 
 // Chromium-only "insertable streams" (Electron 31 has them; TS's DOM lib doesn't).

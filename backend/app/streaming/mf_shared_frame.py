@@ -33,7 +33,10 @@ MAGIC = 0x43325A52
 HEADER = 64
 MAX_W, MAX_H = 1920, 1080
 SIZE = HEADER + MAX_W * MAX_H * 4
-OUT_W, OUT_H = 1280, 720          # what the camera advertises; frames are fitted to this
+# Matches the camera (whatsapp-camera MediaStream.cpp): small + 15 fps so a 2-core
+# laptop running WhatsApp + Realz Two doesn't freeze. WhatsApp sends ~640x360 anyway.
+OUT_W, OUT_H = 640, 360
+MAX_FPS = 15
 
 
 class SharedFrameWriter:
@@ -42,6 +45,8 @@ class SharedFrameWriter:
         self._f = None
         self._seq = 0
         self._failed = False
+        self._last = 0.0
+        self._view: np.ndarray | None = None
 
     def _open(self) -> bool:
         if self._mm is not None:
@@ -60,6 +65,8 @@ class SharedFrameWriter:
                 subprocess.run(["icacls", str(DIR), "/grant", "*S-1-1-0:(OI)(CI)R"],
                                capture_output=True, timeout=10)
             self._seq = struct.unpack_from("<Q", self._mm, 24)[0] & ~1
+            # pixels written IN PLACE through this view — no per-frame copies
+            self._view = np.ndarray((OUT_H, OUT_W, 4), np.uint8, buffer=self._mm, offset=HEADER)
             log.info("MF shared frame ready: %s", FILE)
             return True
         except Exception as exc:  # never break the normal virtual camera
@@ -69,18 +76,20 @@ class SharedFrameWriter:
             return False
 
     def write(self, frame_bgr: np.ndarray) -> None:
+        now = time.monotonic()
+        if now - self._last < 1.0 / MAX_FPS:                 # the camera only needs 15 fps
+            return
         if not self._open():
             return
+        self._last = now
         try:
             h, w = frame_bgr.shape[:2]
-            if (w, h) != (OUT_W, OUT_H):
-                frame_bgr = cv2.resize(frame_bgr, (OUT_W, OUT_H), interpolation=cv2.INTER_LINEAR)
-            bgra = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2BGRA)
+            small = frame_bgr if (w, h) == (OUT_W, OUT_H) else                 cv2.resize(frame_bgr, (OUT_W, OUT_H), interpolation=cv2.INTER_LINEAR)
             mm = self._mm
             self._seq += 1                                   # odd = writing
             struct.pack_into("<Q", mm, 24, self._seq)
             struct.pack_into("<IIIII", mm, 0, MAGIC, 1, OUT_W, OUT_H, OUT_W * 4)
-            mm[HEADER:HEADER + bgra.nbytes] = bgra.tobytes()
+            cv2.cvtColor(small, cv2.COLOR_BGR2BGRA, dst=self._view)   # straight into shared memory
             struct.pack_into("<Q", mm, 32, int(time.time() * 1000))
             self._seq += 1                                   # even = complete
             struct.pack_into("<Q", mm, 24, self._seq)
@@ -89,6 +98,7 @@ class SharedFrameWriter:
 
     def close(self) -> None:
         try:
+            self._view = None
             if self._mm is not None:
                 self._mm.close()
         finally:

@@ -63,7 +63,7 @@ async def ws(sock: WebSocket) -> None:
             if cloud_feed.active and jpeg and at > last_sent:
                 last_sent = at
                 await sock.send_bytes(jpeg)
-            await asyncio.sleep(1 / 30)
+            await asyncio.sleep(1 / 20)   # matches cloud_feed.MAX_SEND_FPS
 
     task = asyncio.create_task(sender())
     try:
