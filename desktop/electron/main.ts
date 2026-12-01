@@ -1,5 +1,6 @@
 import { app, BrowserWindow, session, shell } from "electron";
 import { startUpdateChecks } from "./updater";
+import { registerRzCam } from "./rzcam";
 import { resolveFrontend, checkFrontendUpdate } from "./appUpdater";
 import {
   applyStagedBackendUpdate, checkBackendUpdate, dropBackendBackup, rollbackBackend,
@@ -197,6 +198,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  registerRzCam();   // V2/V3 AI frames -> Windows 11 'Realz Two Cam' (WhatsApp)
   // The renderer needs camera/mic for live preview; grant only media requests.
   session.defaultSession.setPermissionRequestHandler((_wc, permission, callback) => {
     callback(permission === "media");

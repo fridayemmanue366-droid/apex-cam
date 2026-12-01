@@ -23,6 +23,7 @@ let pumping = false;
 type Msg =
   | { type: "tick"; url: string; token: string; sessionId: string }
   | { type: "pump"; readable: ReadableStream<VideoFrame>; w: number; h: number; fps: number }
+  | { type: "rawpump"; readable: ReadableStream<VideoFrame>; w: number; h: number; fps: number }
   | { type: "stop" };
 
 ws.onmessage = async (e: MessageEvent) => {
@@ -61,6 +62,38 @@ ws.onmessage = async (e: MessageEvent) => {
         frame.close();
         const buf = await (await oc.convertToBlob({ type: "image/jpeg", quality: 0.85 })).arrayBuffer();
         ws.postMessage({ type: "frame", buf }, [buf]);
+      }
+    } finally {
+      try { await reader.cancel(); } catch { /* already closed */ }
+    }
+    return;
+  }
+  if (m.type === "rawpump") {
+    // DIRECT mode (Windows 11 "Realz Two Cam"): small raw BGRA frames for the camera
+    // file — no JPEG encode here and no JPEG decode in the engine (the old path did
+    // ~4 extra conversions per frame and froze 2-core laptops).
+    pumping = true;
+    const reader = m.readable.getReader();
+    const oc = new OffscreenCanvas(m.w, m.h);
+    const ctx = oc.getContext("2d", { willReadFrequently: true })!;
+    const minGap = 1000 / m.fps;
+    let last = 0;
+    try {
+      while (pumping) {
+        const { value: frame, done } = await reader.read();
+        if (done || !frame) break;
+        const now = performance.now();
+        if (now - last < minGap) { frame.close(); continue; }
+        last = now;
+        ctx.drawImage(frame, 0, 0, m.w, m.h);
+        frame.close();
+        const img = ctx.getImageData(0, 0, m.w, m.h);
+        const px = new Uint32Array(img.data.buffer);
+        for (let i = 0; i < px.length; i++) {          // RGBA -> BGRA (what the camera expects)
+          const p = px[i];
+          px[i] = (p & 0xff00ff00) | ((p & 0xff) << 16) | ((p >>> 16) & 0xff);
+        }
+        ws.postMessage({ type: "raw", buf: img.data.buffer, w: m.w, h: m.h }, [img.data.buffer]);
       }
     } finally {
       try { await reader.cancel(); } catch { /* already closed */ }

@@ -27,6 +27,35 @@ const W = window as any;
 const HAS_INSERTABLE = typeof W.MediaStreamTrackGenerator === "function"
   && typeof W.MediaStreamTrackProcessor === "function";
 
+// DIRECT mode (2026-12-01): when the app has the Windows 11 camera channel
+// (window.rzCam, new installer / test build), V2/V3 skip the Python engine
+// entirely: the window opens the webcam itself (shared, hardware-decoded — WhatsApp
+// can use the same webcam at once), sends it straight to the AI, and hands small
+// BGRA frames of the result to "Realz Two Cam". Older installs keep the old path.
+const RZCAM = (window as unknown as { rzCam?: { frame: (b: ArrayBuffer, w: number, h: number) => void } }).rzCam;
+const DIRECT = typeof RZCAM?.frame === "function";
+const CAM_W = 640, CAM_H = 360, CAM_FPS = 15;          // what "Realz Two Cam" shows (light)
+const VIRTUAL_HINTS = ["youcam", "cyberlink", "realz", "apex", "obs", "unity", "virtual", "manycam",
+  "xsplit", "snap camera", "droidcam", "iriun", "ivcam", "broadcast", "e2esoft", "vcam", "infrared", "ir camera"];
+
+/** The real webcam, opened the shared (Media Foundation) way — never a virtual camera. */
+async function openRealWebcam(): Promise<MediaStream> {
+  const md = navigator.mediaDevices;
+  let devices = (await md.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  if (devices.every((d) => !d.label)) {                 // labels appear after the first permission
+    const tmp = await md.getUserMedia({ video: true });
+    tmp.getTracks().forEach((t) => t.stop());
+    devices = (await md.enumerateDevices()).filter((d) => d.kind === "videoinput");
+  }
+  const real = devices.find((d) => !VIRTUAL_HINTS.some((h) => d.label.toLowerCase().includes(h)));
+  if (!real) throw new Error("No webcam found — please plug in or enable your camera.");
+  return md.getUserMedia({
+    video: { deviceId: { exact: real.deviceId }, width: { ideal: OUT_W }, height: { ideal: OUT_H },
+             frameRate: { ideal: FPS, max: 24 } },
+    audio: false,
+  });
+}
+
 type Model = "v2" | "v3";
 type Phase = "idle" | "starting" | "live" | "stopping";
 
@@ -134,12 +163,24 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       setPhase("stopping");
       for (const c of cleanups.reverse()) { try { await c(); } catch { /* keep tearing down */ } }
       if (session) await cloud.liveStop(session.session_id).catch(() => undefined);
-      await fetch(`${ENGINE}/cloud-feed/stop`, { method: "POST" }).catch(() => undefined);
+      if (!DIRECT) await fetch(`${ENGINE}/cloud-feed/stop`, { method: "POST" }).catch(() => undefined);
       refreshAccount();
       setPhase("idle"); setStatus("");
     };
     stopRef.current = stop;
     try {
+      let camTrack: MediaStreamTrack;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let ws: any = null;
+      if (DIRECT) {
+        // 1+2) DIRECT: the webcam straight from Windows (shared with WhatsApp).
+        // The Cloud section pre-opens the webcam in the engine for V1 (old exclusive
+        // DirectShow way) — release it first or Windows would refuse us the camera.
+        await fetch(`${ENGINE}/pipeline/stop`, { method: "POST" }).catch(() => undefined);
+        const cam = await openRealWebcam();
+        camTrack = cam.getVideoTracks()[0];
+        cleanups.push(() => cam.getTracks().forEach((t) => t.stop()));
+      } else {
       // 1) Engine: camera + virtual camera on, Lucy/local swap off, bridge on.
       const r = await fetch(`${ENGINE}/cloud-feed/start`, {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ model }),
@@ -155,7 +196,6 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       cctx.fillStyle = "#000"; cctx.fillRect(0, 0, OUT_W, OUT_H);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let camWriter: any = null;
-      let camTrack: MediaStreamTrack;
       if (HAS_INSERTABLE) {
         const gen = new W.MediaStreamTrackGenerator({ kind: "video" });
         camWriter = gen.writable.getWriter();
@@ -164,10 +204,10 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         camTrack = camCanvas.captureStream(FPS).getVideoTracks()[0];
       }
       cleanups.push(() => camTrack.stop());
-      const ws = new WebSocket(ENGINE_WS);
+      ws = new WebSocket(ENGINE_WS);
       ws.binaryType = "arraybuffer";
       cleanups.push(() => ws.close());
-      ws.onmessage = async (ev) => {
+      ws.onmessage = async (ev: MessageEvent) => {
         const bmp = await createImageBitmap(new Blob([ev.data as ArrayBuffer], { type: "image/jpeg" }));
         // cover-crop to 16:9 so any webcam shape fills the frame without stretching
         const s = Math.max(OUT_W / bmp.width, OUT_H / bmp.height);
@@ -180,6 +220,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         }
       };
       await new Promise<void>((res, rej) => { ws.onopen = () => res(); ws.onerror = () => rej(new Error("Couldn't connect to the camera engine — please close and reopen Realz Two Cam.")); });
+      }
 
       // 3) Server: one-session credential (keys stay on the server), meter starts now.
       setStatus("Connecting to " + INFO[model].title + "…");
@@ -192,7 +233,8 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       worker.onmessage = (ev: MessageEvent) => {
         const d = ev.data as { type: string; buf?: ArrayBuffer };
         if (d.type === "stopped") { setErr("Your credit ran out."); void stop(); }
-        else if (d.type === "frame" && d.buf && ws.readyState === WebSocket.OPEN) ws.send(d.buf);
+        else if (d.type === "frame" && d.buf && ws && ws.readyState === WebSocket.OPEN) ws.send(d.buf);
+        else if (d.type === "raw" && d.buf && RZCAM) RZCAM.frame(d.buf, CAM_W, CAM_H);
       };
       worker.postMessage({ type: "tick", url: CLOUD, token: getToken() ?? "", sessionId: sid });
 
@@ -232,14 +274,29 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           const mine = outTrack.clone();            // the on-screen preview keeps the original
           cleanups.push(() => mine.stop());
           const proc = new W.MediaStreamTrackProcessor({ track: mine, maxBufferSize: 2 });
-          worker.postMessage({ type: "pump", readable: proc.readable, w: OUT_W, h: OUT_H, fps: FPS },
-                             [proc.readable]);
+          if (DIRECT) worker.postMessage({ type: "rawpump", readable: proc.readable, w: CAM_W, h: CAM_H, fps: CAM_FPS },
+                                         [proc.readable]);
+          else worker.postMessage({ type: "pump", readable: proc.readable, w: OUT_W, h: OUT_H, fps: FPS },
+                                  [proc.readable]);
           pumping = true;
         } catch (e) {
           console.warn("worker pump unavailable, using timer pump:", e);
         }
       }
-      if (!pumping) {
+      if (!pumping && DIRECT) {
+        const outCanvas = document.createElement("canvas");
+        outCanvas.width = CAM_W; outCanvas.height = CAM_H;
+        const octx = outCanvas.getContext("2d", { willReadFrequently: true })!;
+        const pump = setInterval(() => {
+          if (v.readyState < 2) return;
+          octx.drawImage(v, 0, 0, CAM_W, CAM_H);
+          const img = octx.getImageData(0, 0, CAM_W, CAM_H);
+          const px = new Uint32Array(img.data.buffer);
+          for (let i = 0; i < px.length; i++) { const p = px[i]; px[i] = (p & 0xff00ff00) | ((p & 0xff) << 16) | ((p >>> 16) & 0xff); }
+          RZCAM!.frame(img.data.buffer, CAM_W, CAM_H);
+        }, 1000 / CAM_FPS);
+        cleanups.push(() => clearInterval(pump));
+      } else if (!pumping) {
         const outCanvas = document.createElement("canvas");
         outCanvas.width = OUT_W; outCanvas.height = OUT_H;
         const octx = outCanvas.getContext("2d")!;
