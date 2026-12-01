@@ -102,6 +102,10 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const picker = useRef<PickerHandle>(null);
   const mountRef = useRef<HTMLDivElement>(null);
   const stopRef = useRef<(() => Promise<void>) | null>(null);
+  // V2 picture quality (owner, 2026-12-01): 720p sharper (default) / 540p lighter.
+  const [v2Res, setV2Res] = useState<"720p" | "540p">(() => {
+    try { return localStorage.getItem("realz.v2res") === "540p" ? "540p" : "720p"; } catch { return "720p"; }
+  });
 
   useEffect(() => { setRefUrl(loadRef(model)); setErr(null); }, [model]);
   useEffect(() => () => { void stopRef.current?.(); }, []);          // leaving the page ends the session
@@ -182,7 +186,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
 
       // 3) Server: one-session credential (keys stay on the server), meter starts now.
       setStatus("Connecting to " + INFO[model].title + "…");
-      session = await cloud.rzStart(model, await dataUrlToBlob(refUrl));
+      session = await cloud.rzStart(model, await dataUrlToBlob(refUrl), model === "v2" ? v2Res : undefined);
       const sid = session.session_id;
       // Heartbeat + frame pump run in a worker: a minimized/covered window throttles
       // page timers to once a minute (see rzLive.worker.ts), a worker isn't.
@@ -280,6 +284,25 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           </div>
           <SafeSharePicker ref={picker} kind="image" onPick={pickRef} />
           <p className="muted">A clear, front-facing photo with a plain background works best.</p>
+
+          {model === "v2" && (
+            <div style={{ marginTop: 16 }}>
+              <div className="rz-live-label">Picture quality</div>
+              <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+                {(["720p", "540p"] as const).map((r) => (
+                  <button key={r} type="button" disabled={phase !== "idle"}
+                          className={v2Res === r ? "rz-live-go" : "pro-linkbtn"}
+                          style={{ padding: "6px 14px", fontSize: 13 }}
+                          onClick={() => { setV2Res(r); try { localStorage.setItem("realz.v2res", r); } catch { /* */ } }}>
+                    {r === "720p" ? "720p (sharper)" : "540p (lighter)"}
+                  </button>
+                ))}
+              </div>
+              <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
+                Choose before GO LIVE. 540p runs smoother on slower laptops; same price.
+              </p>
+            </div>
+          )}
 
           {model === "v3" && (
             <>

@@ -520,6 +520,7 @@ def engine_unavailable_message(engine: str) -> str:
 
 @router.post("/rz/start")
 async def rz_start(model: str = Form(...), reference: UploadFile | None = File(None),
+                   resolution: str = Form("720p"),
                    uid: int = Depends(current_user)) -> dict:
     """Realz Two Server V2 (Vidu) / V3 (Xmax) GO LIVE. V1 (Lucy) keeps using
     /live/start unchanged. Same meter as V1: the app ticks /live/tick from the
@@ -548,7 +549,10 @@ async def rz_start(model: str = Form(...), reference: UploadFile | None = File(N
                 raise HTTPException(400, "That photo is too large — use one under 3.5 MB.")
             import base64
             uri = "data:image/jpeg;base64," + base64.b64encode(raw).decode()
-            creds = await asyncio.to_thread(realz.start_v2, uri, affordable)
+            # Customer's V2 picture quality (owner, 2026-12-01): 720p default (sharper),
+            # 540p lighter for slower PCs. Same price; old app versions send nothing -> 720p.
+            res = resolution if resolution in ("540p", "720p") else "720p"
+            creds = await asyncio.to_thread(realz.start_v2, uri, affordable, res)
     except HTTPException:
         raise
     except Exception as exc:
