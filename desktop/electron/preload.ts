@@ -18,5 +18,13 @@ contextBridge.exposeInMainWorld("apexcam", {
 if (ipcRenderer.sendSync("rzcam-ready") === true) {
   contextBridge.exposeInMainWorld("rzCam", {
     frame: (buf: ArrayBuffer, w: number, h: number) => ipcRenderer.send("rzcam-frame", buf, w, h),
+    // Live on/off -> the main process lowers Realz Two's priority + watches PC load.
+    live: (on: boolean) => ipcRenderer.send("rzcam-live", on === true),
+    // PC load reports while live: { busy, lowMem, cpu, freeMb }. Returns an unsubscribe.
+    onLoad: (cb: (d: { busy: boolean; lowMem: boolean; cpu: number; freeMb: number }) => void) => {
+      const h = (_e: unknown, d: { busy: boolean; lowMem: boolean; cpu: number; freeMb: number }) => cb(d);
+      ipcRenderer.on("rzcam-load", h);
+      return () => { ipcRenderer.removeListener("rzcam-load", h); };
+    },
   });
 }

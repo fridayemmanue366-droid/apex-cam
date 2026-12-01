@@ -33,9 +33,17 @@ const HAS_INSERTABLE = typeof W.MediaStreamTrackGenerator === "function"
 // entirely: the window opens the webcam itself (shared, hardware-decoded — WhatsApp
 // can use the same webcam at once), sends it straight to the AI, and hands small
 // BGRA frames of the result to "Realz Two Cam". Older installs keep the old path.
-const RZCAM = (window as unknown as { rzCam?: { frame: (b: ArrayBuffer, w: number, h: number) => void } }).rzCam;
+type PcLoad = { busy: boolean; lowMem: boolean; cpu: number; freeMb: number };
+const RZCAM = (window as unknown as { rzCam?: {
+  frame: (b: ArrayBuffer, w: number, h: number) => void;
+  live?: (on: boolean) => void;                                  // installer 2.1+
+  onLoad?: (cb: (d: PcLoad) => void) => () => void;
+} }).rzCam;
 const DIRECT = typeof RZCAM?.frame === "function";
 const CAM_W = 640, CAM_H = 360, CAM_FPS = 15;          // what "Realz Two Cam" shows (light)
+const CAM_FPS_BUSY = 10;                               // when the PC is overloaded (WhatsApp first)
+// Very weak PCs (2 threads): V2 starts at 540p unless the customer already chose.
+const WEAK_PC = (navigator.hardwareConcurrency || 4) <= 2;
 const VIRTUAL_HINTS = ["youcam", "cyberlink", "realz", "apex", "obs", "unity", "virtual", "manycam",
   "xsplit", "snap camera", "droidcam", "iriun", "ivcam", "broadcast", "e2esoft", "vcam", "infrared", "ir camera"];
 
@@ -130,6 +138,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
   const [phase, setPhase] = useState<Phase>("idle");
   const [status, setStatus] = useState<string>("");
+  const [loadTip, setLoadTip] = useState<string | null>(null);   // PC busy / low memory hint while live
   const [err, setErr] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const picker = useRef<PickerHandle>(null);
@@ -139,7 +148,11 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const liveRef = useRef<{ cam: MediaStreamTrack | null; out: HTMLVideoElement | null }>({ cam: null, out: null });
   // V2 picture quality (owner, 2026-12-01): 720p sharper (default) / 540p lighter.
   const [v2Res, setV2Res] = useState<"720p" | "540p">(() => {
-    try { return localStorage.getItem("realz.v2res") === "540p" ? "540p" : "720p"; } catch { return "720p"; }
+    try {
+      const saved = localStorage.getItem("realz.v2res");
+      if (saved === "540p" || saved === "720p") return saved;
+    } catch { /* storage unavailable */ }
+    return WEAK_PC ? "540p" : "720p";
   });
 
   useEffect(() => { setRefUrl(loadRef(model)); setErr(null); }, [model]);
@@ -169,6 +182,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
     const cleanups: Array<() => void | Promise<void>> = [];
     let session: RzSession | null = null;
     let stopped = false;
+    let pcBusy = false;                                   // set by the PC load guard (DIRECT)
     const stop = async () => {
       if (stopped) return;
       stopped = true;
@@ -302,8 +316,10 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         const outCanvas = document.createElement("canvas");
         outCanvas.width = CAM_W; outCanvas.height = CAM_H;
         const octx = outCanvas.getContext("2d", { willReadFrequently: true })!;
+        let skip = 0;
         const pump = setInterval(() => {
           if (v.readyState < 2) return;
+          if (pcBusy && ++skip % 3 === 0) return;              // 15 -> 10 fps while the PC is overloaded
           octx.drawImage(v, 0, 0, CAM_W, CAM_H);
           const img = octx.getImageData(0, 0, CAM_W, CAM_H);
           const px = new Uint32Array(img.data.buffer);
@@ -322,6 +338,19 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
                            "image/jpeg", 0.85);
         }, 1000 / FPS);
         cleanups.push(() => clearInterval(pump));
+      }
+      // Keep WhatsApp smooth (installer 2.1+): lower our priority + watch PC load.
+      if (DIRECT && RZCAM?.live) {
+        RZCAM.live(true);
+        cleanups.push(() => { RZCAM.live?.(false); setLoadTip(null); });
+        const off = RZCAM.onLoad?.((d) => {
+          pcBusy = d.busy;
+          worker.postMessage({ type: "fps", fps: d.busy ? CAM_FPS_BUSY : CAM_FPS });
+          setLoadTip(d.busy
+            ? "Your PC is very busy, so Realz Two switched to a lighter camera to keep your call smooth. Closing other apps (like Chrome) helps."
+            : d.lowMem ? "Your PC is low on memory. Closing other apps (like Chrome) makes the call smoother." : null);
+        });
+        if (off) cleanups.push(off);
       }
       setPhase("live"); setStatus("");
     } catch (e) {
@@ -408,6 +437,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
             <div ref={mountRef} className="rz-live-mount" />
             {phase !== "live" && <div className="rz-live-placeholder">{status || "Your live result appears here"}</div>}
           </div>
+          {phase === "live" && loadTip && <p className="muted rz-load-tip">{loadTip}</p>}
           {/* Lip sync sits right under the result so customers needn't scroll (owner, 2026-12-01).
               Self-contained component: reuse it as-is for V1 later. */}
           {DIRECT && <LipSync model={model} live={phase === "live"} liveRef={liveRef} />}

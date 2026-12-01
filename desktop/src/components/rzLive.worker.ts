@@ -19,11 +19,13 @@ const ws = self as unknown as {
 
 let tickTimer: ReturnType<typeof setInterval> | undefined;
 let pumping = false;
+let rawGap = 1000 / 15;      // DIRECT camera frame gap; lowered to 10 fps when the PC is overloaded
 
 type Msg =
   | { type: "tick"; url: string; token: string; sessionId: string }
   | { type: "pump"; readable: ReadableStream<VideoFrame>; w: number; h: number; fps: number }
   | { type: "rawpump"; readable: ReadableStream<VideoFrame>; w: number; h: number; fps: number }
+  | { type: "fps"; fps: number }
   | { type: "stop" };
 
 ws.onmessage = async (e: MessageEvent) => {
@@ -68,6 +70,10 @@ ws.onmessage = async (e: MessageEvent) => {
     }
     return;
   }
+  if (m.type === "fps") {
+    if (m.fps >= 5 && m.fps <= 30) rawGap = 1000 / m.fps;
+    return;
+  }
   if (m.type === "rawpump") {
     // DIRECT mode (Windows 11 "Realz Two Cam"): small raw BGRA frames for the camera
     // file — no JPEG encode here and no JPEG decode in the engine (the old path did
@@ -76,14 +82,14 @@ ws.onmessage = async (e: MessageEvent) => {
     const reader = m.readable.getReader();
     const oc = new OffscreenCanvas(m.w, m.h);
     const ctx = oc.getContext("2d", { willReadFrequently: true })!;
-    const minGap = 1000 / m.fps;
+    rawGap = 1000 / m.fps;
     let last = 0;
     try {
       while (pumping) {
         const { value: frame, done } = await reader.read();
         if (done || !frame) break;
         const now = performance.now();
-        if (now - last < minGap) { frame.close(); continue; }
+        if (now - last < rawGap) { frame.close(); continue; }
         last = now;
         ctx.drawImage(frame, 0, 0, m.w, m.h);
         frame.close();

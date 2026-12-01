@@ -913,3 +913,4 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 .rz-update-later { flex: none; padding: 8px 10px; border: 0; background: transparent; color: #9fb4e6; cursor: pointer; }
 .rz-cable { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 196, 0, 0.08); border: 1px solid rgba(255, 196, 0, 0.35); }
 .rz-cable-steps { margin: 0 0 10px; padding-left: 20px; font-size: 13.5px; line-height: 1.55; }
+.rz-load-tip { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(255, 196, 0, 0.08); border: 1px solid rgba(255, 196, 0, 0.3); font-size: 13px; }

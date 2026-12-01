@@ -1,1 +1,1 @@
-"use strict";const e=require("electron");e.contextBridge.exposeInMainWorld("apexcam",{version:"0.1.0",platform:process.platform});
+"use strict";const e=require("electron");e.contextBridge.exposeInMainWorld("apexcam",{version:"0.1.0",platform:process.platform,build:"2.1"});e.ipcRenderer.sendSync("rzcam-ready")===!0&&e.contextBridge.exposeInMainWorld("rzCam",{frame:(r,n,a)=>e.ipcRenderer.send("rzcam-frame",r,n,a)});

@@ -7,7 +7,7 @@
 //   16 u32 stride | 24 u64 seq (seqlock: odd while writing) | 32 u64 unix ms
 // Windows keeps mapped views and normal file writes coherent for local files, so
 // plain fs writes here are seen immediately by the camera's memory mapping.
-import { ipcMain } from "electron";
+import { app, ipcMain, type WebContents } from "electron";
 import { execFile, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -91,7 +91,66 @@ function cameraReady(): boolean {
 
 let ready: boolean | null = null;
 
+// ---------------------------------------------------------------------------
+// Keep WhatsApp smooth on weaker laptops (2026-12-01). While V2/V3 is live in
+// DIRECT mode:
+//  1) Realz Two's Chromium processes (window, GPU, utility) drop to BELOW_NORMAL
+//     priority, so when the PC is full Windows serves WhatsApp first. The Python
+//     engine (lip-sync audio) is NOT in this list and stays NORMAL -> no crackle.
+//  2) Every 2 s we sample whole-PC CPU and free RAM. Overloaded for ~6 s -> tell
+//     the page to send 10 fps instead of 15 (and show a tip); calm for ~10 s ->
+//     back to 15. Low RAM -> a tip to close other apps.
+let guard: ReturnType<typeof setInterval> | null = null;
+
+function setOurPriority(low: boolean): void {
+  const pr = low ? os.constants.priority.PRIORITY_BELOW_NORMAL : os.constants.priority.PRIORITY_NORMAL;
+  for (const m of app.getAppMetrics()) {
+    try { os.setPriority(m.pid, pr); } catch { /* process gone / not allowed */ }
+  }
+}
+
+function cpuTimes(): { idle: number; total: number } {
+  let idle = 0, total = 0;
+  for (const c of os.cpus()) {
+    const t = c.times;
+    idle += t.idle; total += t.user + t.nice + t.sys + t.idle + t.irq;
+  }
+  return { idle, total };
+}
+
+function startGuard(wc: WebContents): void {
+  stopGuard();
+  setOurPriority(true);
+  let prev = cpuTimes();
+  let hot = 0, cool = 0, busy = false, lowMem = false, n = 0;
+  guard = setInterval(() => {
+    if (wc.isDestroyed()) { stopGuard(); return; }
+    const cur = cpuTimes();
+    const dt = cur.total - prev.total;
+    const usage = dt > 0 ? 1 - (cur.idle - prev.idle) / dt : 0;
+    prev = cur;
+    if (usage >= 0.9) { hot += 1; cool = 0; } else if (usage < 0.7) { cool += 1; hot = 0; } else { hot = 0; cool = 0; }
+    const freeMb = os.freemem() / (1024 * 1024);
+    const nowLow = freeMb < 700;
+    const nowBusy = busy ? cool < 5 : hot >= 3;
+    // New Chromium helper processes can appear after GO LIVE: re-apply every ~10 s.
+    if (++n % 5 === 0) setOurPriority(true);
+    if (nowBusy !== busy || nowLow !== lowMem) {
+      busy = nowBusy; lowMem = nowLow;
+      wc.send("rzcam-load", { busy, lowMem, cpu: Math.round(usage * 100), freeMb: Math.round(freeMb) });
+    }
+  }, 2000);
+}
+
+function stopGuard(): void {
+  if (guard) { clearInterval(guard); guard = null; setOurPriority(false); }
+}
+
 export function registerRzCam(): void {
+  ipcMain.on("rzcam-live", (e, on: boolean) => {
+    try { if (on === true) startGuard(e.sender); else stopGuard(); } catch { /* never break live */ }
+  });
+  app.on("before-quit", () => { try { stopGuard(); } catch { /* */ } });
   ipcMain.on("rzcam-ready", (e) => {
     if (ready === null) ready = cameraReady();
     e.returnValue = ready;
