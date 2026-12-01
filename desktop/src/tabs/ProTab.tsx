@@ -462,8 +462,8 @@ export function ProTab({ onExit }: { onExit: () => void }) {
         </div>
         <div className="pro-card narrow">
           <p className="pro-muted">
-            Realz Two Server is a <strong>separate premium space</strong>. <strong>Lucy Realtime</strong>{" "}
-            transforms your <strong>entire camera</strong> — face, body, scene — into a lifelike
+            Realz Two Server is a <strong>separate premium space</strong>. Our cloud engines{" "}
+            transform your <strong>entire camera</strong> — face, body, scene — into a lifelike
             persona, live, matching your real movements and expressions. Its own face, its own
             voice, its own universe.
           </p>
@@ -521,7 +521,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
             ◈ {clock(secsLeft)}{pro.enabled && pro.live ? " ⏱" : ""}
           </span>
           {account.licensed ? (
-            <span className="pro-pill ok" title="Lucy Realtime and local face swap output has no watermark">
+            <span className="pro-pill ok" title="Your Realz Two output has no watermark">
               ✓ No watermark
             </span>
           ) : (
@@ -766,7 +766,7 @@ function LucyRealtimePlayground(props: {
           )}
           <div>
             <p className="pro-muted">
-              The identity Lucy becomes — a clear, front-facing photo works best. Optional: leave
+              The identity you become — a clear, front-facing photo works best. Optional: leave
               it unset and drive the look with the prompt alone.
             </p>
             <button type="button" className="pro-chip" onClick={() => refFile.current?.click()}>
@@ -812,7 +812,7 @@ function LucyRealtimePlayground(props: {
             ))}
           </select>
           <span className="pro-muted" style={{ fontSize: 12 }}>
-            The real webcam Lucy reads — skips YouCam &amp; virtual cams. Applies on the next GO LIVE.
+            The real webcam Realz Two V1 reads — skips YouCam &amp; virtual cams. Applies on the next GO LIVE.
           </span>
         </div>
       </div>
@@ -822,7 +822,7 @@ function LucyRealtimePlayground(props: {
         <p className="pro-muted">
           Real-time pitch shift, applied live — runs locally on this machine (not the cloud), so
           it works on any hardware with no extra setup. <strong>Free</strong> — independent of
-          GO LIVE and your Lucy minutes; turn it on any time, with or without video running.
+          GO LIVE and your cloud minutes; turn it on any time, with or without video running.
         </p>
         <div className="pro-status" style={{ marginBottom: 4 }}>
           <span className={`pro-pill${voiceOn ? " live" : ""}`}>{voiceOn ? "● Voice on" : "Voice off"}</span>
@@ -848,7 +848,7 @@ function LucyRealtimePlayground(props: {
 function LucyRealtimeAbout({ perSec }: { perSec: number }) {
   return (
     <div className="pro-card narrow">
-      <h3>What Lucy Realtime does</h3>
+      <h3>What Realz Two V1 does</h3>
       <p className="pro-muted">
         Transforms your <strong>entire camera</strong> — face, body, and scene — into a chosen
         persona, live. It's not a filter over a static photo: it tracks your real head turns,
@@ -857,15 +857,13 @@ function LucyRealtimeAbout({ perSec }: { perSec: number }) {
       </p>
       <h3 style={{ marginTop: 18 }}>How it works</h3>
       <p className="pro-muted">
-        Your camera streams to Decart's Lucy 2.5 model through fal's realtime relay. The result
+        Your camera streams to our cloud AI engine, and the result
         streams back in real time and feeds Realz Two's virtual camera, so any app that lets you
         pick a camera — Zoom, Discord, Meet, Teams — shows the transformed you.
       </p>
       <p className="pro-muted">
-        In our own testing, this path does not add a visible "AI Generated" watermark to the
-        output — unlike Decart's direct API, which does. That's the current provider's behavior,
-        not a permanent guarantee; the AI-generated disclosure Realz Two itself applies (see
-        Privacy) is what you should rely on for compliance either way.
+        Realz Two adds its own small "Made with AI" label to the output (see Privacy), so the
+        people you share with know it's AI-generated.
       </p>
       <h3 style={{ marginTop: 18 }}>What you need</h3>
       <p className="pro-muted">
