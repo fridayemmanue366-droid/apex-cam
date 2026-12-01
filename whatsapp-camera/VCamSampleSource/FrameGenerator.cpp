@@ -5,6 +5,8 @@
 #include "MFTools.h"
 #include "FrameGenerator.h"
 
+static ULONGLONG UnixMsNow();   // defined below (shared-frame reader)
+
 HRESULT FrameGenerator::EnsureRenderTarget(UINT width, UINT height)
 {
 	if (!HasD3DManager())
@@ -152,7 +154,11 @@ HRESULT FrameGenerator::Generate(IMFSample* sample, REFGUID format, IMFSample** 
 		if (!drew)
 		{
 			_renderTarget->Clear(D2D1::ColorF(0.027f, 0.031f, 0.043f, 1));
-			static const wchar_t waiting[] = L"Realz Two Cam\nOpen Realz Two and press Go Live";
+			// Owner, 2026-12-01: a calm "Connecting..." (animated dots) instead of
+			// instructions - shown between engines / before GO LIVE / app closed.
+			wchar_t waiting[32] = L"Connecting";
+			int dots = (int)((UnixMsNow() / 450) % 4);
+			for (int i = 0; i < dots; i++) wcscat_s(waiting, L".");
 			wil::com_ptr_nothrow<IDWriteTextLayout> layout;
 			if (SUCCEEDED(_dwrite->CreateTextLayout(waiting, (UINT32)wcslen(waiting), _textFormat.get(), (FLOAT)_width, (FLOAT)_height, &layout)))
 				_renderTarget->DrawTextLayout(D2D1::Point2F(0, 0), layout.get(), _whiteBrush.get());
@@ -295,7 +301,9 @@ bool FrameGenerator::ReadSharedFrame()
 	if (seq1 & 1) return !_copy.empty() && _frameW;             // writer busy: reuse the last good frame
 	UINT w = u32(8), h = u32(12), stride = u32(16);
 	if (!w || !h || w > RZ_MAX_W || h > RZ_MAX_H || stride != w * 4) return false;
-	if (UnixMsNow() - u64(32) > 1500) return false;               // Realz Two not live -> waiting screen
+	// Hold the last AI picture through short gaps (switching V2 <-> V3, a network
+	// hiccup) so the call doesn't flash; only a real stop shows "Connecting...".
+	if (UnixMsNow() - u64(32) > 3000) return false;
 	size_t bytes = (size_t)stride * h;
 	if (_copy.size() != bytes) _copy.resize(bytes);
 	MemoryBarrier();
