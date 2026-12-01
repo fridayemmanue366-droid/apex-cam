@@ -49,17 +49,27 @@ PAGE = """<!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Realz Two Cam – Live AI Face &amp; Body Swap Camera for Windows</title>
-<meta name="description" content="Realz Two Cam turns you into anyone on camera, live. AI face and full-body swap for Zoom, Google Meet, OBS, TikTok Live and more. Free trial for Windows 10/11.">
+<!-- Primary SEO tags (owner's set, 2026-12-01 — addresses corrected to the real site) -->
+<title>Realz Two Cam – Live AI Face &amp; Body Swap Virtual Camera for Windows</title>
+<meta name="title" content="Realz Two Cam – Live AI Face &amp; Body Swap Virtual Camera for Windows">
+<meta name="description" content="Realz Two Cam is a real-time AI face and full-body swap camera for Windows 10 &amp; 11. Works live on Zoom, Google Meet, OBS and TikTok Live. Pay in Naira via Flutterwave.">
+<meta name="keywords" content="Realz Two Cam, AI face swap camera, live body swap Windows, virtual webcam AI, OBS face swap, Zoom AI camera, TikTok Live face swap Nigeria">
+<meta name="robots" content="index, follow">
 <link rel="canonical" href="{{BASE}}/">
 {{VERIFY}}
+<!-- Open Graph / social sharing (Facebook, WhatsApp, LinkedIn) -->
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Realz Two Cam">
-<meta property="og:title" content="Realz Two Cam – Live AI Face &amp; Body Swap Camera">
-<meta property="og:description" content="Become anyone on camera, live. AI face and full-body swap for Windows — works in Zoom, Meet, OBS, TikTok Live and more.">
 <meta property="og:url" content="{{BASE}}/">
+<meta property="og:title" content="Realz Two Cam – Live AI Face &amp; Body Swap Camera">
+<meta property="og:description" content="Transform your face, hair, body and outfit in real time on Zoom, OBS and TikTok Live. Free 7-day trial available.">
 <meta property="og:image" content="{{BASE}}/static/realz-512.png">
-<meta name="twitter:card" content="summary">
+<!-- Twitter / X card -->
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:url" content="{{BASE}}/">
+<meta name="twitter:title" content="Realz Two Cam – Live AI Face &amp; Body Swap Camera">
+<meta name="twitter:description" content="Become anyone on camera live. Works with Zoom, Google Meet, OBS Studio and TikTok Live.">
+<meta name="twitter:image" content="{{BASE}}/static/realz-512.png">
 <link rel="icon" type="image/png" href="/static/realz-192.png">
 <link rel="apple-touch-icon" href="/static/realz-192.png">
 <script type="application/ld+json">{{JSONLD}}</script>

@@ -49,11 +49,12 @@ def main() -> None:
                       for e in info.get("engines", []))
     jsonld = json.dumps({
         "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Realz Two Cam",
-        "operatingSystem": "Windows 10, Windows 11", "applicationCategory": "MultimediaApplication",
-        "description": "Live AI face and full-body swap camera for Windows. Works in Zoom, Google Meet, OBS, TikTok Live and more.",
+        "operatingSystem": "Windows 10, Windows 11 (64-bit)", "applicationCategory": "MultimediaApplication",
+        "description": "Real-time AI face and full-body swap virtual camera for Windows. Compatible with Zoom, "
+                       "Google Meet, OBS Studio, Discord and TikTok Live.",
         "url": SITE + "/", "image": SITE + "/static/realz-512.png",
-        "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD",
-                   "description": "Free download and trial; pay-as-you-go cloud credit or monthly Local plan"},
+        "offers": {"@type": "Offer", "price": "10000", "priceCurrency": "NGN",
+                   "description": "7-day free trial for Local GPU Face Swap; pay-as-you-go credits for Cloud Body Swap."},
         **({"downloadUrl": url, "softwareVersion": ver} if url else {}),
     }).replace("</", "<\\/")
     page = (PAGE.replace("{{BASE}}", SITE).replace("{{VERIFY}}", GOOGLE_VERIFY)
