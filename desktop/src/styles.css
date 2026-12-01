@@ -911,3 +911,5 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 .rz-update-go { flex: none; padding: 8px 14px; border: 0; border-radius: 10px; background: #2f6bff; color: #fff; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .rz-update-go:hover { background: #4a7fff; }
 .rz-update-later { flex: none; padding: 8px 10px; border: 0; background: transparent; color: #9fb4e6; cursor: pointer; }
+.rz-cable { margin-top: 12px; padding: 12px 14px; border-radius: 12px; background: rgba(255, 196, 0, 0.08); border: 1px solid rgba(255, 196, 0, 0.35); }
+.rz-cable-steps { margin: 0 0 10px; padding-left: 20px; font-size: 13.5px; line-height: 1.55; }

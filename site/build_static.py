@@ -50,8 +50,14 @@ def main() -> None:
     jsonld = json.dumps({
         "@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Realz Two Cam",
         "operatingSystem": "Windows 10, Windows 11 (64-bit)", "applicationCategory": "MultimediaApplication",
-        "description": "Real-time AI face and full-body swap virtual camera for Windows. Compatible with Zoom, "
-                       "Google Meet, OBS Studio, Discord and TikTok Live.",
+        "description": "Real-time AI face and full-body swap virtual camera for Windows. Shows directly in "
+                       "WhatsApp Desktop on Windows 11 with built-in lip sync; also Zoom, Google Meet, OBS Studio, "
+                       "Discord and TikTok Live.",
+        "featureList": ["Live AI face swap", "Live full-body swap: face, hair, body and outfit",
+                        "Directly in WhatsApp Desktop on Windows 11", "Built-in lip sync with Auto-sync",
+                        "Works in Zoom, Google Meet, OBS Studio, TikTok Live, Discord, Teams and Telegram",
+                        "Cloud engines run on any Windows laptop", "Local GPU face swap with unlimited use",
+                        "Pay in naira by card, bank transfer or USSD"],
         "url": SITE + "/", "image": SITE + "/static/realz-512.png",
         "offers": {"@type": "Offer", "price": "10000", "priceCurrency": "NGN",
                    "description": "7-day free trial for Local GPU Face Swap; pay-as-you-go credits for Cloud Body Swap."},
@@ -83,6 +89,14 @@ fetch("%s/site/info").then(r => r.json()).then(d => {
 }).catch(() => {});
 </script>
 </body></html>""" % API
+    # FAQ structured data (Google can show these as rich results), built from the
+    # page's own questions so the two never disagree.
+    import re
+    faqs = [{"@type": "Question", "name": html.unescape(re.sub("<[^>]+>", "", q)),
+             "acceptedAnswer": {"@type": "Answer", "text": html.unescape(re.sub("<[^>]+>", "", a))}}
+            for q, a in re.findall(r"<details><summary>(.*?)</summary><p>(.*?)</p></details>", page, re.S)]
+    faq_ld = json.dumps({"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": faqs}).replace("</", "<\\/")
+    page = page.replace("</head>", f'<script type="application/ld+json">{faq_ld}</script>\n</head>', 1)
     page = page.replace("</body></html>", live_js)
     (HERE / "public").mkdir(exist_ok=True)
     (HERE / "public" / "index.html").write_text(page, encoding="utf-8")

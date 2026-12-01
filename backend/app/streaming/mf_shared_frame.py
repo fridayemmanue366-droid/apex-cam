@@ -53,6 +53,11 @@ class SharedFrameWriter:
             return True
         if self._failed or os.name != "nt":
             return False
+        # Only when the 2.1+ installer set up the Windows 11 camera (it writes this
+        # file). Old installs / Windows 10 do no extra work per frame.
+        if not (DIR / "vcam-mode.txt").exists():
+            self._failed = True
+            return False
         try:
             DIR.mkdir(parents=True, exist_ok=True)
             new = not FILE.exists()

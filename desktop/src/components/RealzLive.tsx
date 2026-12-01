@@ -598,6 +598,7 @@ function LipSync({ model, live, liveRef }: {
   const [on, setOn] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
+  const [noCable, setNoCable] = useState(false);   // VB-CABLE missing -> show setup steps
   const [delay, setDelay] = useState<number>(() => {
     try { const v = Number(localStorage.getItem(key)); return v > 0 ? v : SYNC_DEFAULT[model]; } catch { return SYNC_DEFAULT[model]; }
   });
@@ -631,7 +632,7 @@ function LipSync({ model, live, liveRef }: {
   };
 
   const toggle = async () => {
-    setBusy(true); setMsg(null);
+    setBusy(true); setMsg(null); setNoCable(false);
     try {
       if (on) {
         await api.setSync(0);
@@ -641,7 +642,7 @@ function LipSync({ model, live, liveRef }: {
         const st = await api.audioStart(null, null, false);   // light mode: 40 ms blocks
         if (!st.running || !st.output_name || !/cable/i.test(st.output_name)) {
           await api.audioStop().catch(() => undefined);
-          setMsg("The free virtual microphone (VB-CABLE) isn't installed. Get it from vb-audio.com/Cable, install, restart your PC, then try again.");
+          setNoCable(true);
           return;
         }
         await api.setSync(delay);
@@ -690,6 +691,23 @@ function LipSync({ model, live, liveRef }: {
         {measuring ? "Measuring… (6 s)" : "⟲ Auto-sync (measure the delay for me)"}
       </button>
       {msg && <p className={/Couldn|isn't installed|try again/.test(msg) ? "error" : "muted"} style={{ marginTop: 8 }}>{msg}</p>}
+      {noCable && (
+        <div className="rz-cable">
+          <b>One-time setup: the free virtual audio cable</b>
+          <p className="muted" style={{ margin: "4px 0 8px" }}>
+            Lip sync sends your voice through a virtual microphone (VB-CABLE, free, by VB-Audio).
+          </p>
+          <ol className="rz-cable-steps">
+            <li>Click <b>Get the free audio cable</b> and download the Windows pack.</li>
+            <li>Unzip it, right-click <b>VBCABLE_Setup_x64.exe</b> → <b>Run as administrator</b> → <b>Install Driver</b>.</li>
+            <li>Restart your PC, open Realz Two and press <b>Send my voice in sync</b> again.</li>
+          </ol>
+          <button type="button" className="rz-live-go" style={{ padding: "8px 14px", fontSize: 13.5 }}
+                  onClick={() => window.open("https://vb-audio.com/Cable/", "_blank")}>
+            Get the free audio cable
+          </button>
+        </div>
+      )}
     </div>
   );
 }

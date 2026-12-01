@@ -50,10 +50,10 @@ PAGE = """<!doctype html>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <!-- Primary SEO tags (owner's set, 2026-12-01 — addresses corrected to the real site) -->
-<title>Realz Two Cam – Live AI Face &amp; Body Swap Virtual Camera for Windows</title>
-<meta name="title" content="Realz Two Cam – Live AI Face &amp; Body Swap Virtual Camera for Windows">
-<meta name="description" content="Realz Two Cam is a real-time AI face and full-body swap camera for Windows 10 &amp; 11. Works live on Zoom, Google Meet, OBS and TikTok Live. Pay in Naira via Flutterwave.">
-<meta name="keywords" content="Realz Two Cam, AI face swap camera, live body swap Windows, virtual webcam AI, OBS face swap, Zoom AI camera, TikTok Live face swap Nigeria">
+<title>Realz Two Cam – AI Face &amp; Body Swap Camera for WhatsApp, Zoom &amp; OBS, with Lip Sync</title>
+<meta name="title" content="Realz Two Cam – AI Face &amp; Body Swap Camera for WhatsApp, Zoom &amp; OBS, with Lip Sync">
+<meta name="description" content="Live AI face and full-body swap camera for Windows. Shows directly in WhatsApp Desktop on Windows 11, with built-in lip sync. Also Zoom, Google Meet, OBS and TikTok Live. Pay in naira.">
+<meta name="keywords" content="Realz Two Cam, AI camera for WhatsApp video call, WhatsApp face swap, live face swap, AI body swap camera, lip sync virtual camera, virtual webcam AI Windows, Zoom AI camera, OBS face swap, TikTok Live face swap, AI face swap Nigeria, pay in naira">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="{{BASE}}/">
 {{VERIFY}}
@@ -61,14 +61,14 @@ PAGE = """<!doctype html>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Realz Two Cam">
 <meta property="og:url" content="{{BASE}}/">
-<meta property="og:title" content="Realz Two Cam – Live AI Face &amp; Body Swap Camera">
-<meta property="og:description" content="Transform your face, hair, body and outfit in real time on Zoom, OBS and TikTok Live. Free 7-day trial available.">
+<meta property="og:title" content="Realz Two Cam – AI Face &amp; Body Swap, directly in WhatsApp">
+<meta property="og:description" content="Become anyone on camera, live: face, hair, body and outfit. Directly in WhatsApp Desktop (Windows 11) with lip sync, plus Zoom, OBS and TikTok Live.">
 <meta property="og:image" content="{{BASE}}/static/realz-512.png">
 <!-- Twitter / X card -->
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:url" content="{{BASE}}/">
-<meta name="twitter:title" content="Realz Two Cam – Live AI Face &amp; Body Swap Camera">
-<meta name="twitter:description" content="Become anyone on camera live. Works with Zoom, Google Meet, OBS Studio and TikTok Live.">
+<meta name="twitter:title" content="Realz Two Cam – AI Face &amp; Body Swap, directly in WhatsApp">
+<meta name="twitter:description" content="Become anyone on camera, live — directly in WhatsApp Desktop (Windows 11) with lip sync. Also Zoom, Meet, OBS and TikTok Live.">
 <meta name="twitter:image" content="{{BASE}}/static/realz-512.png">
 <link rel="icon" type="image/png" href="/static/realz-192.png">
 <link rel="apple-touch-icon" href="/static/realz-192.png">
@@ -121,8 +121,15 @@ details{background:var(--panel);border:1px solid var(--line);border-radius:14px;
 summary{cursor:pointer;font-weight:600;font-size:16px}
 details p{color:#c3cbd8;margin:10px 0 0}
 .req{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.why{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.why div{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
+.why .ic{font-size:26px}
+.why h3{font-size:17px;margin:8px 0 6px}
+.why p{margin:0;color:var(--muted);font-size:14.5px}
+.new{display:inline-block;background:rgba(53,196,106,.16);color:#5fdc8c;font-weight:700;font-size:13px;padding:5px 12px;border-radius:999px;margin-bottom:6px}
 footer{padding:34px 0 50px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-align:center}
-@media (max-width:820px){.cards,.steps,.req{grid-template-columns:1fr}.nav{display:none}.hero{padding:36px 0 44px}}
+@media (max-width:980px){.why{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.cards,.steps,.req,.why{grid-template-columns:1fr}.nav{display:none}.hero{padding:36px 0 44px}}
 </style>
 </head>
 <body>
@@ -136,15 +143,28 @@ footer{padding:34px 0 50px;border-top:1px solid var(--line);color:var(--muted);f
 <div class="hero" id="download">
   <div class="wrap">
     <img class="logo" src="/static/realz-192.png" alt="Realz Two Cam logo" width="96" height="96">
-    <h1>Become anyone on camera — live.</h1>
-    <p class="lead">Realz Two Cam is an AI camera for Windows that swaps your face — or your whole look:
-      face, hair, body and outfit — in real time. Use it in Zoom, Google Meet, OBS, TikTok Live and more.</p>
+    <div class="new">NEW · Directly in WhatsApp + Lip sync</div>
+    <h1>Become anyone on camera — live. Now directly in WhatsApp.</h1>
+    <p class="lead">Realz Two Cam is the AI camera for Windows that changes your face — or your whole look:
+      face, hair, body and outfit — in real time. It shows up <b>directly in WhatsApp Desktop</b> on Windows 11,
+      keeps your <b>voice in sync</b> with your AI video, and works in Zoom, Google Meet, OBS, TikTok Live and more.</p>
     {{BUTTON}}
     <div class="meta">{{META}}</div>
   </div>
 </div>
 
 <div class="wrap">
+<section id="why">
+  <h2>Why Realz Two Cam</h2>
+  <p class="sub">Everything you need for a real live AI video call — in one app.</p>
+  <div class="why">
+    <div><div class="ic">💬</div><h3>Directly in WhatsApp</h3><p>On Windows 11, pick “Realz Two Cam” right inside your WhatsApp video call. No YouCam, no OBS, no extra apps in between.</p></div>
+    <div><div class="ic">👄</div><h3>Built-in lip sync</h3><p>Your voice is held back just enough to arrive together with your AI video, so your lips match your words. One click to turn on.</p></div>
+    <div><div class="ic">⟲</div><h3>Auto-sync</h3><p>Not sure how much delay you need? Auto-sync measures it for you in about 6 seconds while you're live.</p></div>
+    <div><div class="ic">✦</div><h3>Full body, any laptop</h3><p>Face, hair, body and outfit — not just the face. The Cloud engines run on our servers, so even a small laptop can do it. Pay in naira.</p></div>
+  </div>
+</section>
+
 <section id="features">
   <h2>Two ways to transform</h2>
   <p class="sub">Pick the one that fits your computer. One account, one app.</p>
@@ -188,15 +208,15 @@ footer{padding:34px 0 50px;border-top:1px solid var(--line);color:var(--muted);f
   <div class="steps">
     <div class="step"><span class="n">1</span><h4>Install</h4><p>Download Realz Two Cam for Windows and run the installer. Create your account inside the app.</p></div>
     <div class="step"><span class="n">2</span><h4>Choose who you become</h4><p>Add one clear photo of the look you want, pick Cloud or Local, and press GO LIVE.</p></div>
-    <div class="step"><span class="n">3</span><h4>Use it in your apps</h4><p>In your video app, choose <b>“Realz Two Cam”</b> as the camera. That's it.</p></div>
+    <div class="step"><span class="n">3</span><h4>Use it in your apps</h4><p>In WhatsApp, Zoom, Meet or OBS, choose <b>“Realz Two Cam”</b> as the camera. Turn on lip sync so your voice matches your lips.</p></div>
   </div>
 </section>
 
 <section id="apps">
   <h2>Works with your favourite apps</h2>
-  <p class="sub">Realz Two Cam appears as a normal camera on your PC.</p>
-  <div class="apps"><span>Zoom</span><span>Google Meet</span><span>OBS Studio</span><span>TikTok Live Studio</span><span>Discord</span><span>Microsoft Teams</span><span>Telegram Desktop</span><span>WhatsApp Desktop*</span></div>
-  <p class="note">* WhatsApp Desktop only lists certain camera types — use YouCam in between: choose “Realz Two Cam” inside YouCam, then pick YouCam in WhatsApp.</p>
+  <p class="sub">Realz Two Cam appears as a normal camera on your PC — including in WhatsApp.</p>
+  <div class="apps"><span>WhatsApp Desktop*</span><span>Zoom</span><span>Google Meet</span><span>OBS Studio</span><span>TikTok Live Studio</span><span>Discord</span><span>Microsoft Teams</span><span>Telegram Desktop</span><span>YouCam</span></div>
+  <p class="note">* Directly in WhatsApp Desktop on Windows 11 with the latest version of Realz Two Cam. On Windows 10, WhatsApp works through YouCam (choose “Realz Two Cam” inside YouCam, then YouCam in WhatsApp). OBS and YouCam keep working on both.</p>
 </section>
 
 <section id="faq">
@@ -205,7 +225,8 @@ footer{padding:34px 0 50px;border-top:1px solid var(--line);color:var(--muted);f
   <details><summary>Do I need a gaming PC?</summary><p>No — Cloud Body Swap works on any Windows 10/11 PC because the AI runs on our servers; you just need a webcam and a stable internet connection. Realz Two Local (GPU face swap) is for gaming laptops and PCs with a strong graphics card.</p></details>
   <details><summary>How do I pay?</summary><p>Inside the app, in naira, by card, bank transfer or USSD through Flutterwave. Cloud is pay-as-you-go credit; Local is a monthly plan you renew yourself — nothing is charged automatically.</p></details>
   <details><summary>Does it show a watermark?</summary><p>Your video carries a small “Made with AI | Realz Two” label so viewers know it's AI-generated. You can remove it once, for good, with a one-time payment inside the app.</p></details>
-  <details><summary>Can I use it in WhatsApp?</summary><p>Yes, on WhatsApp Desktop through YouCam: open YouCam, choose “Realz Two Cam” as its camera, then choose YouCam as your camera in WhatsApp.</p></details>
+  <details><summary>Can I use it in WhatsApp video calls?</summary><p>Yes. On Windows 11, the latest Realz Two Cam shows up directly in WhatsApp Desktop: start your video call and choose “Realz Two Cam” as the camera. On Windows 10, use YouCam in between: choose “Realz Two Cam” inside YouCam, then YouCam in WhatsApp.</p></details>
+  <details><summary>What is lip sync?</summary><p>Cloud AI video takes a moment to make, so normally people hear you before they see your lips move. Realz Two Cam's lip sync sends your voice slightly delayed so voice and video arrive together. Turn it on with one click on the V2 or V3 page, fine-tune it with a slider, or press Auto-sync and it measures the delay for you. Lip sync uses the free VB-CABLE virtual microphone (the app shows you how to get it) and needs Windows 11.</p></details>
   <details><summary>What is it allowed to be used for?</summary><p>Realz Two Cam is made for streaming, content creation, video calls and fun. It must never be used for scams, fraud, impersonating real people to deceive, or anything illegal. Misuse leads to account blocking.</p></details>
 </section>
 
@@ -213,7 +234,7 @@ footer{padding:34px 0 50px;border-top:1px solid var(--line);color:var(--muted);f
   <h2>System requirements</h2>
   <div class="req">
     <div class="card"><h3 style="font-size:20px">Cloud Body Swap</h3><ul>
-      <li>Windows 10 or 11 (64-bit)</li><li>A webcam</li><li>Stable internet (Wi-Fi or strong mobile data)</li><li>About 1 GB of free disk space</li></ul></div>
+      <li>Windows 10 or 11 (64-bit)</li><li>A webcam</li><li>Stable internet (Wi-Fi or strong mobile data)</li><li>About 1 GB of free disk space</li><li>Directly in WhatsApp + lip sync: Windows 11</li></ul></div>
     <div class="card"><h3 style="font-size:20px">Local GPU Face Swap</h3><ul>
       <li>Windows 10 or 11 (64-bit)</li><li>A webcam</li><li>A strong graphics card recommended (NVIDIA)</li><li>About 5 GB of free disk space (AI models download once)</li></ul></div>
   </div>
