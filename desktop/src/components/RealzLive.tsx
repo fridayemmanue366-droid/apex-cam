@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
+import { api } from "../api/client";
 import RzWorker from "./rzLive.worker?worker&inline";
 import { SafeSharePicker, type PickerHandle } from "./SafeSharePicker";
 
@@ -360,10 +361,13 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
             )}
           </div>
           {err && <p className="error" style={{ marginTop: 12 }}>{err}</p>}
+          {DIRECT && <LipSync model={model} />}
           <p className="muted" style={{ marginTop: 12 }}>
             Billing starts when you press GO LIVE and stops when you press Stop. Your output goes to the
-            virtual camera — pick “Realz Two Cam” (called “Apex Cam” on older installs) in Zoom, Google Meet, OBS, TikTok Live
-            and more. For WhatsApp Desktop, choose Realz Two Cam inside YouCam, then pick YouCam in WhatsApp.
+            {DIRECT
+              ? <>virtual camera — pick “Realz Two Cam” in WhatsApp, Zoom, Google Meet, OBS, TikTok Live and more.</>
+              : <>virtual camera — pick “Realz Two Cam” (called “Apex Cam” on older installs) in Zoom, Google Meet, OBS, TikTok Live
+                and more. For WhatsApp Desktop, choose Realz Two Cam inside YouCam, then pick YouCam in WhatsApp.</>}
           </p>
         </div>
 
@@ -493,4 +497,79 @@ async function startVidu(session: RzSession, camTrack: MediaStreamTrack, mount: 
   // Per Vidu's S2 quick start: aliRtc.joinChannel(rtc.token, rtc.user_id).
   await engine.joinChannel(rtc.token, rtc.user_id);
   return got;
+}
+
+// ---------------------------------------------------------------------------
+// Lip sync (2026-12-01): the AI video reaches the call later than the voice (cloud
+// round trip), so viewers heard the voice first. Fix used by OBS/XSplit too: delay
+// the VOICE by the same amount, through the virtual microphone (VB-CABLE).
+const SYNC_DEFAULT: Record<Model, number> = { v2: 700, v3: 500 };
+
+function LipSync({ model }: { model: Model }) {
+  const key = `realz.sync.${model}`;
+  const [on, setOn] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [delay, setDelay] = useState<number>(() => {
+    try { const v = Number(localStorage.getItem(key)); return v > 0 ? v : SYNC_DEFAULT[model]; } catch { return SYNC_DEFAULT[model]; }
+  });
+
+  useEffect(() => {                                   // reflect the engine's current state
+    api.audioStatus?.().then((st) => setOn(!!st.running)).catch(() => undefined);
+  }, []);
+
+  const apply = (ms: number) => {
+    setDelay(ms);
+    try { localStorage.setItem(key, String(ms)); } catch { /* per-viewer convenience only */ }
+    if (on) api.setSync(ms).catch(() => undefined);
+  };
+
+  const toggle = async () => {
+    setBusy(true); setMsg(null);
+    try {
+      if (on) {
+        await api.setSync(0);
+        await api.audioStop();
+        setOn(false);
+      } else {
+        const st = await api.audioStart(null, null);
+        if (!st.running || !st.output_name || !/cable/i.test(st.output_name)) {
+          await api.audioStop().catch(() => undefined);
+          setMsg("The free virtual microphone (VB-CABLE) isn't installed. Get it from vb-audio.com/Cable, install, restart your PC, then try again.");
+          return;
+        }
+        await api.setSync(delay);
+        setOn(true);
+      }
+    } catch {
+      setMsg("Couldn't start the voice — please try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="rz-sync">
+      <div className="rz-sync-head">
+        <div>
+          <div className="rz-live-label" style={{ margin: 0 }}>Lip sync — voice matches your video</div>
+          <p className="muted" style={{ margin: "4px 0 0" }}>
+            {on ? <>In WhatsApp/Zoom, choose the microphone <b>“CABLE Output (VB-Audio Virtual Cable)”</b>.</>
+                : "Sends your voice through Realz Two, slightly delayed so it arrives together with your AI video."}
+          </p>
+        </div>
+        <button type="button" className={on ? "rz-live-stop" : "rz-live-go"} disabled={busy} onClick={toggle}
+                style={{ minWidth: 150 }}>
+          {busy ? "…" : on ? "Turn off" : "Send my voice in sync"}
+        </button>
+      </div>
+      <label className="rz-sync-slider">
+        <span>Voice delay: <b>{(delay / 1000).toFixed(2)} s</b></span>
+        <input type="range" min={0} max={1500} step={50} value={delay}
+               onChange={(e) => apply(Number(e.target.value))} />
+        <span className="muted">If your lips move after you're heard, move right; if before, move left.</span>
+      </label>
+      {msg && <p className="error" style={{ marginTop: 8 }}>{msg}</p>}
+    </div>
+  );
 }

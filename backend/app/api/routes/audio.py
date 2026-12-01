@@ -165,6 +165,22 @@ def set_params(p: VoiceParams) -> VoiceParams:
     return get_params()
 
 
+class SyncDelay(BaseModel):
+    delay_ms: float = 0.0
+
+
+@router.get("/sync")
+def get_sync() -> SyncDelay:
+    """Lip-sync voice delay (so the voice matches the cloud-AI-delayed video)."""
+    return SyncDelay(delay_ms=audio_pipeline.sync.delay_ms)
+
+
+@router.put("/sync")
+def set_sync(p: SyncDelay) -> SyncDelay:
+    audio_pipeline.sync.delay_ms = max(0.0, min(float(p.delay_ms), 2000.0))
+    return get_sync()
+
+
 # --- Cloud voice cloning (Apex Pro) ------------------------------------------
 # Same split as pro.py's live/cloud: the desktop app calls OUR SERVER
 # (/studio/voice/cloud/start) with the account's bearer token to mint a

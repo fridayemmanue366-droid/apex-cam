@@ -893,3 +893,9 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 .rz-brand-word { font-weight: 900; letter-spacing: 2px; font-size: 18px; color: #fff; }
 .rz-brand-two { margin-left: 6px; background: linear-gradient(90deg, #6aa0ff, #00d2ff);
   -webkit-background-clip: text; background-clip: text; color: transparent; }
+
+/* Lip sync panel on the V2/V3 page (2026-12-01) */
+.rz-sync { margin-top: 16px; padding: 14px 16px; border-radius: 14px; background: rgba(47, 107, 255, 0.07); border: 1px solid rgba(106, 160, 255, 0.25); }
+.rz-sync-head { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+.rz-sync-slider { display: grid; gap: 6px; margin-top: 12px; font-size: 13.5px; }
+.rz-sync-slider input[type=range] { width: 100%; accent-color: #2f6bff; }

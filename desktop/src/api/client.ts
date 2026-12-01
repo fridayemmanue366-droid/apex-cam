@@ -412,6 +412,9 @@ export const api = {
   audioStop: () => req<AudioStatus>("/audio/stop", { method: "POST" }),
   getVoiceParams: () => req<VoiceParams>("/audio/params"),
   setVoiceParams: (p: VoiceParams) => put<VoiceParams>("/audio/params", p),
+  // Lip sync: delay (ms) applied to the virtual-microphone voice so it matches the cloud video.
+  getSync: () => req<{ delay_ms: number }>("/audio/sync"),
+  setSync: (delay_ms: number) => put<{ delay_ms: number }>("/audio/sync", { delay_ms }),
   getRvc: () => req<RVCStatus>("/audio/rvc"),
   setRvc: (s: { enabled: boolean; voice: string | null; pitch_shift: number }) =>
     req<RVCStatus>("/audio/rvc", {
