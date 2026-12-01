@@ -125,77 +125,38 @@ HRESULT FrameGenerator::Generate(IMFSample* sample, REFGUID format, IMFSample** 
 	RETURN_HR_IF_NULL(E_POINTER, outSample);
 	*outSample = nullptr;
 
-	// render something on image common to CPU & GPU
+	// Realz Two: show the latest frame from the Realz Two engine; if Realz Two is
+	// not live (no fresh frame), show a calm "open Realz Two" screen instead.
+	// (The sample's rainbow drew ~2,300 rectangles per frame - far too heavy.)
 	if (_renderTarget && _textFormat && _dwrite && _whiteBrush)
 	{
 		_renderTarget->BeginDraw();
-		_renderTarget->Clear(D2D1::ColorF(0, 0, 1, 1));
-
-		// draw some HSL blocks
-		const float divisor = 20;
-		for (UINT i = 0; i < _width / divisor; i++)
+		bool drew = false;
+		if (ReadSharedFrame())
 		{
-			for (UINT j = 0; j < _height / divisor; j++)
+			if (!_frameBitmap || _frameBitmapOwner != _renderTarget.get() ||
+				_frameBitmap->GetPixelSize().width != _frameW || _frameBitmap->GetPixelSize().height != _frameH)
 			{
-				wil::com_ptr_nothrow<ID2D1SolidColorBrush> brush;
-				auto color = HSL2RGB((float)i / (_height / divisor), 1, ((float)j / (_width / divisor)));
-				RETURN_IF_FAILED(_renderTarget->CreateSolidColorBrush(color, &brush));
-				_renderTarget->FillRectangle(D2D1::Rect(i * divisor, j * divisor, (i + 1) * divisor, (j + 1) * divisor), brush.get());
+				_frameBitmap.reset();
+				auto props = D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE));
+				if (SUCCEEDED(_renderTarget->CreateBitmap(D2D1::SizeU(_frameW, _frameH), props, &_frameBitmap)))
+					_frameBitmapOwner = _renderTarget.get();
+			}
+			if (_frameBitmap && SUCCEEDED(_frameBitmap->CopyFromMemory(nullptr, _copy.data(), _frameW * 4)))
+			{
+				_renderTarget->DrawBitmap(_frameBitmap.get(), D2D1::RectF(0, 0, (FLOAT)_width, (FLOAT)_height),
+					1.0f, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR);
+				drew = true;
 			}
 		}
-
-		auto radius = divisor * 2;
-		const float padding = 1;
-		_renderTarget->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(radius + padding, radius + padding), radius, radius), _whiteBrush.get());
-		_renderTarget->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(radius + padding, _height - radius - padding), radius, radius), _whiteBrush.get());
-		_renderTarget->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(_width - radius - padding, radius + padding), radius, radius), _whiteBrush.get());
-		_renderTarget->DrawEllipse(D2D1::Ellipse(D2D1::Point2F(_width - radius - padding, _height - radius - padding), radius, radius), _whiteBrush.get());
-		_renderTarget->DrawRectangle(D2D1::Rect(radius, radius, _width - radius, _height - radius), _whiteBrush.get());
-
-		// draw resolution at center
-		// note: we could optimize here and compute layout only once if text doesn't change (depending on the font, etc.)
-		wchar_t text[127];
-		wchar_t fmt[15];
-		if (format == MFVideoFormat_NV12)
+		if (!drew)
 		{
-			if (HasD3DManager())
-			{
-				lstrcpy(fmt, L"NV12 (GPU)");
-			}
-			else
-			{
-				lstrcpy(fmt, L"NV12 (CPU)");
-			}
+			_renderTarget->Clear(D2D1::ColorF(0.027f, 0.031f, 0.043f, 1));
+			static const wchar_t waiting[] = L"Realz Two Cam\nOpen Realz Two and press Go Live";
+			wil::com_ptr_nothrow<IDWriteTextLayout> layout;
+			if (SUCCEEDED(_dwrite->CreateTextLayout(waiting, (UINT32)wcslen(waiting), _textFormat.get(), (FLOAT)_width, (FLOAT)_height, &layout)))
+				_renderTarget->DrawTextLayout(D2D1::Point2F(0, 0), layout.get(), _whiteBrush.get());
 		}
-		else
-		{
-			if (HasD3DManager())
-			{
-				lstrcpy(fmt, L"RGB32 (GPU)");
-			}
-			else
-			{
-				lstrcpy(fmt, L"RGB32 (CPU)");
-			}
-		}
-
-#define FRAMES_FOR_FPS 60 // number of frames to wait to compute fps from last measure
-#define NS_PER_MS 10000
-#define MS_PER_S 1000
-
-		if (!_fps || !(_frame % FRAMES_FOR_FPS))
-		{
-			auto time = MFGetSystemTime();
-			_fps = (UINT)(MS_PER_S * NS_PER_MS * FRAMES_FOR_FPS / (time - _prevTime));
-			_prevTime = time;
-		}
-
-		auto len = wsprintf(text, L"Format: %s\nFrame#: %I64i\nFps: %u\nResolution: %u x %u", fmt, _frame, _fps, _width, _height);
-
-		wil::com_ptr_nothrow<IDWriteTextLayout> layout;
-		RETURN_IF_FAILED(_dwrite->CreateTextLayout(text, len, _textFormat.get(), (FLOAT)_width, (FLOAT)_height, &layout));
-
-		_renderTarget->DrawTextLayout(D2D1::Point2F(0, 0), layout.get(), _whiteBrush.get());
 		_renderTarget->EndDraw();
 	}
 
@@ -291,4 +252,56 @@ HRESULT FrameGenerator::Generate(IMFSample* sample, REFGUID format, IMFSample** 
 
 	buffer2D->Unlock2D();
 	return hr;
+}
+
+// ---------------------------------------------------------------------------
+// Realz Two shared frame (written by the Realz Two engine, Python side):
+//   64-byte header, then BGRA pixels (width*height*4, stride = width*4)
+//   0 u32 magic 'RZ2C' | 4 u32 version=1 | 8 u32 width | 12 u32 height
+//   16 u32 stride | 24 u64 seq (seqlock: odd while writing) | 32 u64 unix ms
+#define RZ_MAGIC 0x43325A52u
+#define RZ_HEADER 64
+#define RZ_MAX_W 1920
+#define RZ_MAX_H 1080
+#define RZ_FILE L"C:\\ProgramData\\RealzTwoCam\\frame.bin"
+
+static ULONGLONG UnixMsNow()
+{
+	FILETIME ft;
+	GetSystemTimePreciseAsFileTime(&ft);
+	ULARGE_INTEGER u; u.LowPart = ft.dwLowDateTime; u.HighPart = ft.dwHighDateTime;
+	return (u.QuadPart - 116444736000000000ULL) / 10000ULL;
+}
+
+bool FrameGenerator::ReadSharedFrame()
+{
+	if (!_shmView)
+	{
+		auto now = GetTickCount64();
+		if (now - _shmLastTry < 1000) return false;   // retry at most once a second
+		_shmLastTry = now;
+		_shmFile = CreateFileW(RZ_FILE, GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+			nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if (_shmFile == INVALID_HANDLE_VALUE) return false;
+		_shmMap = CreateFileMappingW(_shmFile, nullptr, PAGE_READONLY, 0, 0, nullptr);
+		if (!_shmMap) { CloseHandle(_shmFile); _shmFile = INVALID_HANDLE_VALUE; return false; }
+		_shmView = (const BYTE*)MapViewOfFile(_shmMap, FILE_MAP_READ, 0, 0, 0);
+		if (!_shmView) { CloseHandle(_shmMap); _shmMap = nullptr; CloseHandle(_shmFile); _shmFile = INVALID_HANDLE_VALUE; return false; }
+	}
+	auto u32 = [this](size_t o) { return *(volatile const UINT32*)(_shmView + o); };
+	auto u64 = [this](size_t o) { return *(volatile const UINT64*)(_shmView + o); };
+	if (u32(0) != RZ_MAGIC) return false;
+	UINT64 seq1 = u64(24);
+	if (seq1 & 1) return !_copy.empty() && _frameW;             // writer busy: reuse the last good frame
+	UINT w = u32(8), h = u32(12), stride = u32(16);
+	if (!w || !h || w > RZ_MAX_W || h > RZ_MAX_H || stride != w * 4) return false;
+	if (UnixMsNow() - u64(32) > 1500) return false;               // Realz Two not live -> waiting screen
+	size_t bytes = (size_t)stride * h;
+	if (_copy.size() != bytes) _copy.resize(bytes);
+	MemoryBarrier();
+	memcpy(_copy.data(), _shmView + RZ_HEADER, bytes);
+	MemoryBarrier();
+	if (u64(24) != seq1) return !_copy.empty() && _frameW == w && _frameH == h;   // torn: keep previous
+	_frameW = w; _frameH = h;
+	return true;
 }

@@ -1,4 +1,5 @@
 #pragma once
+#include <vector>
 
 class FrameGenerator
 {
@@ -17,6 +18,20 @@ class FrameGenerator
 	wil::com_ptr_nothrow<IWICBitmap> _bitmap;
 	wil::com_ptr_nothrow<IMFDXGIDeviceManager> _dxgiManager;
 
+	// Realz Two: latest processed frame, shared by the Realz Two engine through a
+	// file mapping (C:\ProgramData\RealzTwoCam\frame.bin) - readable from the
+	// Windows Frame Server service, which runs in another session.
+	HANDLE _shmFile;
+	HANDLE _shmMap;
+	const BYTE* _shmView;
+	ULONGLONG _shmLastTry;
+	std::vector<BYTE> _copy;
+	UINT _frameW;
+	UINT _frameH;
+	wil::com_ptr_nothrow<ID2D1Bitmap> _frameBitmap;
+	ID2D1RenderTarget* _frameBitmapOwner;
+	bool ReadSharedFrame();
+
 	HRESULT CreateRenderTargetResources(UINT width, UINT height);
 
 public:
@@ -26,13 +41,23 @@ public:
 		_frame(0),
 		_fps(0),
 		_deviceHandle(nullptr),
-		_prevTime(MFGetSystemTime())
+		_prevTime(MFGetSystemTime()),
+		_shmFile(INVALID_HANDLE_VALUE),
+		_shmMap(nullptr),
+		_shmView(nullptr),
+		_shmLastTry(0),
+		_frameW(0),
+		_frameH(0),
+		_frameBitmapOwner(nullptr)
 	{
 
 	}
 
 	~FrameGenerator()
 	{
+		if (_shmView) UnmapViewOfFile(_shmView);
+		if (_shmMap) CloseHandle(_shmMap);
+		if (_shmFile != INVALID_HANDLE_VALUE) CloseHandle(_shmFile);
 		if (_dxgiManager && _deviceHandle)
 		{
 			auto hr = _dxgiManager->CloseDeviceHandle(_deviceHandle); // don't report error at that point
