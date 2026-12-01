@@ -121,7 +121,10 @@ class AudioPipeline:
 
     # -- lifecycle ----------------------------------------------------------
 
-    def start(self, input_device: int | None = None, output_device: int | None = None) -> AudioStats:
+    def start(self, input_device: int | None = None, output_device: int | None = None,
+              low_latency: bool = True) -> AudioStats:
+        """low_latency=False (lip sync): 40 ms blocks, relaxed buffering -> 4x fewer wake-ups,
+        robust on busy 2-core laptops; the lip-sync delay already adds ~0.5 s on purpose."""
         if self._stream is not None:
             return self.stats()
         import sounddevice as sd
@@ -146,9 +149,9 @@ class AudioPipeline:
 
         try:
             self._stream = sd.Stream(
-                samplerate=SAMPLE_RATE, blocksize=BLOCK, dtype="float32",
+                samplerate=SAMPLE_RATE, blocksize=BLOCK if low_latency else BLOCK * 4, dtype="float32",
                 channels=1, device=(input_device, output_device),
-                callback=self._callback, latency="low",
+                callback=self._callback, latency="low" if low_latency else "high",
             )
             self._stream.start()
             log.info("Audio pipeline started (in=%s out=%s '%s')",

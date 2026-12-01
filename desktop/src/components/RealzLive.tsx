@@ -135,6 +135,9 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const stopRef = useRef<(() => Promise<void>) | null>(null);
 
   useEffect(() => { setRefUrl(loadRef(model)); setErr(null); }, [model]);
+  // DIRECT mode: make sure the engine's background camera (+ face detection) is off
+  // while on V2/V3 — they use the webcam directly, and the engine loop cost 50-60% CPU.
+  useEffect(() => { if (DIRECT) fetch(`${ENGINE}/pipeline/stop`, { method: "POST" }).catch(() => undefined); }, []);
   useEffect(() => () => { void stopRef.current?.(); }, []);          // leaving the page ends the session
   useEffect(() => {
     if (phase !== "live") return;
@@ -532,7 +535,7 @@ function LipSync({ model }: { model: Model }) {
         await api.audioStop();
         setOn(false);
       } else {
-        const st = await api.audioStart(null, null);
+        const st = await api.audioStart(null, null, false);   // light mode: 40 ms blocks
         if (!st.running || !st.output_name || !/cable/i.test(st.output_name)) {
           await api.audioStop().catch(() => undefined);
           setMsg("The free virtual microphone (VB-CABLE) isn't installed. Get it from vb-audio.com/Cable, install, restart your PC, then try again.");

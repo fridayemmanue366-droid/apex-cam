@@ -44,6 +44,7 @@ class AudioStatus(BaseModel):
 class AudioStart(BaseModel):
     input_device: int | None = None
     output_device: int | None = None
+    low_latency: bool = True      # False = lip sync (bigger blocks, fewer wake-ups)
 
 
 class VoiceParams(BaseModel):
@@ -77,7 +78,7 @@ def status() -> AudioStatus:
 
 @router.post("/start")
 def start(req: AudioStart) -> AudioStatus:
-    audio_pipeline.start(req.input_device, req.output_device)
+    audio_pipeline.start(req.input_device, req.output_device, low_latency=req.low_latency)
     return _status()
 
 

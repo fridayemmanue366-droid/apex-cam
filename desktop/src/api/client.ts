@@ -403,11 +403,11 @@ export const api = {
 
   audioDevices: () => req<AudioDevices>("/audio/devices"),
   audioStatus: () => req<AudioStatus>("/audio"),
-  audioStart: (input_device: number | null, output_device: number | null) =>
+  audioStart: (input_device: number | null, output_device: number | null, low_latency = true) =>
     req<AudioStatus>("/audio/start", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ input_device, output_device }),
+      body: JSON.stringify({ input_device, output_device, low_latency }),
     }),
   audioStop: () => req<AudioStatus>("/audio/stop", { method: "POST" }),
   getVoiceParams: () => req<VoiceParams>("/audio/params"),
