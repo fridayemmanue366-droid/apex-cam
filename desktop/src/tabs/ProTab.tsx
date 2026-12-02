@@ -137,7 +137,8 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   const pipeline = usePipeline();
   const [pro, setPro] = useState<ProStatus | null>(null);
   const [entered, setEntered] = useState(false);
-  const [modelId, setModelId] = useState<string>(MODELS[0].id);
+  // V3 is the default engine (owner, 2026-12-02): cheapest for customers, best margin for us.
+  const [modelId, setModelId] = useState<string>("rz-v3");
   // Owner: ONLY the Credits page opens at its top (the shared <main className="content">
   // otherwise keeps the previous page's scroll position).
   useEffect(() => {
@@ -166,7 +167,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
     v1_end_date?: string; v1_retired?: boolean } | null>(null);
   // Once V1 is retired, never sit on its (dead) page — open V2 instead.
   useEffect(() => {
-    if (rates?.v1_retired && modelId === "lucy-realtime") setModelId("rz-v2");
+    if (rates?.v1_retired && modelId === "lucy-realtime") setModelId("rz-v3");
   }, [rates?.v1_retired, modelId]);
   const refFile = useRef<PickerHandle>(null);
 
