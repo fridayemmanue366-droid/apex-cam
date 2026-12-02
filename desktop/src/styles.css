@@ -1003,3 +1003,4 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 .rzc-body::-webkit-scrollbar { width: 8px; }
 .rzc-body::-webkit-scrollbar-thumb { background: #232a3b; border-radius: 8px; }
 .rzc-body::-webkit-scrollbar-track { background: transparent; }
+.rzc-alt { color: #a4adbd; font-size: 13px; margin-top: 8px !important; }

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { CLOUD } from "../api/cloud";
+import { Brain, normalize } from "./assistantBrain";
 // ONE source of truth with the website guide (realztwo.onrender.com/guide/):
 // site/guide_kb.json. Edit answers there and both places update.
 import kbRaw from "../../../site/guide_kb.json?raw";
@@ -15,43 +16,9 @@ const KB = JSON.parse(kbRaw) as { cats: Cat[]; qa: QA[] };
 const SITE = "https://realztwo.onrender.com";
 const EMAIL = "support@apexcam.app";
 
-// ---------------------------------------------------------------- matching
-const SYN: Record<string, string[]> = {
-  whatsapp: ["whatsapp", "wa", "whatsap", "watsapp", "whatsapp desktop"],
-  camera: ["camera", "cam", "webcam", "video"],
-  sync: ["sync", "lip", "lipsync", "delay", "voice", "late", "behind", "before", "audio", "mic", "microphone"],
-  pay: ["pay", "payment", "naira", "card", "transfer", "ussd", "credit", "price", "cost", "money", "buy", "charge", "billing", "flutterwave"],
-  lag: ["lag", "slow", "hang", "freeze", "freezing", "stuck", "frozen", "choppy", "laggy", "hanging", "weak", "internet", "network"],
-  install: ["install", "download", "setup", "installer", "update", "upgrade", "new version"],
-  black: ["black", "blank", "nothing", "empty", "connecting", "not showing", "no video"],
-};
-const STOP = new Set(["the", "a", "an", "is", "to", "i", "my", "it", "do", "how", "can", "what", "of", "in", "on", "and",
-  "for", "with", "does", "why", "me", "you", "your", "are", "be", "this", "that", "please", "pls", "abeg"]);
-const norm = (s: string) => (s || "").toLowerCase().replace(/<[^>]+>/g, " ").replace(/[^a-z0-9₦$ ]+/g, " ");
-const INDEX = KB.qa.map((x) => ({ x, q: norm(x.q), k: norm(x.k), a: norm(x.a) }));
-
-function search(text: string): QA[] {
-  const words = norm(text).split(/\s+/).filter(Boolean);
-  if (!words.length) return [];
-  const terms: Record<string, number> = {};
-  for (const w of words) {
-    terms[w] = 1;
-    for (const list of Object.values(SYN)) {
-      if (list.includes(w)) for (const x of list) for (const y of x.split(" ")) if (!terms[y]) terms[y] = 0.6;
-    }
-  }
-  const phrase = norm(text).trim();
-  return INDEX.map((r) => {
-    let s = phrase.length > 3 && r.q.includes(phrase) ? 8 : 0;      // the exact phrase is in the question
-    for (const [t, w] of Object.entries(terms)) {
-      if (t.length < 2 || STOP.has(t)) continue;
-      if (r.q.includes(t)) s += 5 * w;
-      if (r.k.includes(t)) s += 4 * w;
-      if (r.a.includes(t)) s += w;
-    }
-    return { x: r.x, s };
-  }).filter((r) => r.s > 2).sort((a, b) => b.s - a.s).slice(0, 4).map((r) => r.x);
-}
+// Understanding (Pidgin, typos, short forms, follow-ups, tone) lives in
+// assistantBrain.ts so it can be tested on its own.
+const BRAIN = new Brain(KB.qa);
 
 type Live = { engines?: { name: string; desc: string; price: string }[]; local_price?: string; trial_days?: number };
 function fill(html: string, live: Live): string {
@@ -66,9 +33,9 @@ function fill(html: string, live: Live): string {
 
 // A friendly opening line that fits the kind of question.
 function opener(x: QA, asked: string): string {
-  const a = asked.toLowerCase();
+  const a = normalize(asked);                                       // understands "hw much", Pidgin, typos
   if (x.c === "fix") return "Sorry you're running into that — here's how to fix it:";
-  if (/price|cost|how much|cheap|expensive/.test(a)) return "Here are the current prices:";
+  if (/price|cost|cheap|expensive/.test(a)) return "Here are the current prices:";
   if (/^why|why /.test(a)) return "Good question. Here's what's happening:";
   if (/^(how do|how can|how to)/.test(a) || /^How (do|can) /.test(x.q)) return "Sure — here's how:";
   return "Here's what you need to know:";
@@ -136,7 +103,18 @@ export function HelpCenter({ onClose }: { onClose: () => void }) {
       return;
     }
     const exact = KB.qa.find((x) => x.q.toLowerCase() === t);
-    const hits = exact ? [exact, ...search(asked).filter((x) => x !== exact)] : search(asked);
+    const res = BRAIN.ask(asked);
+    const hits = exact ? [exact, ...res.hits.filter((x) => x !== exact)] : res.hits;
+    const sorry = res.frustrated ? "<p>I'm really sorry it's been frustrating — let's get it sorted. 🙏</p>" : "";
+    if (!hits.length && res.frustrated) {
+      botSay({
+        html: `${sorry}<p>Tell me a little more so I can help: what are you trying to do, and what do you see on the screen?
+          For example “WhatsApp doesn't show the camera”, “video is freezing” or “I paid but no credit”.</p>`,
+        chips: ["WhatsApp doesn't show “Realz Two Cam”", "WhatsApp or my laptop is lagging or freezing",
+                "The AI video freezes or only shows my photo", "I paid but my credit didn't show"],
+      });
+      return;
+    }
     if (!hits.length) {
       botSay({
         html: `<p>I couldn't find that in my Realz Two knowledge yet. 🤔</p><p>Try asking with other words — for example
@@ -147,8 +125,11 @@ export function HelpCenter({ onClose }: { onClose: () => void }) {
       return;
     }
     const [best, ...rest] = hits;
+    const unsure = !exact && res.confidence === "low";
     botSay({
-      html: `<p class="rzc-open">${opener(best, asked)}</p>` + fill(best.a, liveRef.current),
+      html: sorry + `<p class="rzc-open">${unsure ? `I think you're asking: <b>“${best.q}”</b> Here's the answer:` : opener(best, asked)}</p>`
+        + fill(best.a, liveRef.current)
+        + (unsure && rest.length ? "<p class='rzc-alt'>Not quite it? Tap one of the questions below.</p>" : ""),
       why: best.why, feedbackFor: best.q, alts: rest,
       chips: rest.slice(0, 3).map((x) => x.q),
     });

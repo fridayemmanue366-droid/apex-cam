@@ -53,7 +53,7 @@
     {
       "c": "start",
       "q": "What is Realz Two Cam?",
-      "k": "about what is realz two cam app",
+      "k": "about what is realz two cam app overview introduction explain",
       "a": "<p>Realz Two Cam is an AI camera for Windows 10 and 11. It changes your face — or your whole look: face, hair, body and outfit — live, and shows up as a normal camera called <b>“Realz Two Cam”</b> in WhatsApp Desktop (Windows 11), Zoom, Google Meet, OBS, TikTok Live Studio, Discord, Teams and Telegram.</p><p>It has two modes: <b>Cloud Body Swap</b> (works on any laptop, pay as you go) and <b>Local GPU Face Swap</b> (unlimited, runs on a strong PC).</p>",
       "why": "It works as a normal camera, so every video app can use it without plugins — and the AI runs either on our servers (any laptop) or on your own graphics card (unlimited)."
     },
@@ -234,7 +234,7 @@
     {
       "c": "pay",
       "q": "How much does it cost?",
-      "k": "price cost how much per minute",
+      "k": "price cost how much per minute minutes dollars dollar how many minutes balance last per minute",
       "a": "<p>Cloud, per 10 minutes live:</p>{{ENGINE_PRICES}}<p>Local GPU Face Swap: <b>{{LOCAL_PRICE}} / month</b>.</p>"
     },
     {
@@ -292,13 +292,13 @@
     {
       "c": "safe",
       "q": "What am I allowed to use it for?",
-      "k": "allowed rules legal scam terms misuse",
+      "k": "allowed rules legal scam terms misuse use it for purpose what can i do uses",
       "a": "<p>Streaming, content creation, video calls and fun. Never use it for scams, fraud, impersonating real people to deceive, or anything illegal — misuse leads to account blocking. Only use someone’s likeness or voice with their consent.</p>"
     },
     {
       "c": "safe",
       "q": "Is my camera private?",
-      "k": "privacy data private safe camera",
+      "k": "privacy data private safe camera face safe secure security data stored",
       "a": "<p>Local mode keeps everything on your computer. Cloud mode sends your webcam to our AI engines only while you are live, to create your AI video. Other apps only receive the AI output, never your raw camera.</p>",
       "why": "Apps such as WhatsApp only ever receive the AI output from “Realz Two Cam”, never your raw webcam picture."
     }
