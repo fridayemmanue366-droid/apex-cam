@@ -55,6 +55,51 @@ def grant(key: str = Form(...), email: str = Form(...), minutes: float = Form(..
             "credit_seconds": total, "credit_minutes": round(total / 60.0, 2)}
 
 
+@router.post("/usage")
+def usage(key: str = Form(...), email: str = Form(""), since: float = Form(0.0)) -> dict:
+    """READ-ONLY usage report (owner, 2026-12-02): live minutes per engine since
+    `since` (unix time), what they cost US at the providers, and what a customer
+    would have paid. One account (email) or everyone (blank). Changes nothing."""
+    _require_admin(key)
+    from app import pricing
+    q = ("SELECT t.kind, t.seconds, t.detail, t.created, u.email FROM transactions t"
+         " LEFT JOIN users u ON u.id=t.user_id WHERE t.created >= ?")
+    args: list = [float(since)]
+    if email.strip():
+        q += " AND lower(u.email)=lower(?)"
+        args.append(email.strip())
+    rows = db._connect().execute(q, args).fetchall()
+    engines: dict = {}
+    topups = 0.0
+    for r in rows:
+        if r["kind"] == "topup":
+            topups += float(r["seconds"])
+            continue
+        if r["kind"] != "spend":
+            continue
+        detail = r["detail"] or ""
+        mode = detail if detail in ("rz_v2", "rz_v3") else ("live" if detail in ("live", "fal", "decart") else None)
+        e = engines.setdefault(detail or "other", {"ticks": 0, "wallet_seconds": 0.0, "mode": mode})
+        e["ticks"] += 1
+        e["wallet_seconds"] += -float(r["seconds"])
+    out, tot_cost, tot_sell, tot_min = {}, 0.0, 0.0, 0.0
+    for name, e in engines.items():
+        mode = e["mode"]
+        if not mode:
+            out[name] = {"ticks": e["ticks"], "wallet_minutes": round(e["wallet_seconds"] / 60, 2)}
+            continue
+        rate = pricing.mode_rate(mode) or 1.0
+        real = e["wallet_seconds"] / rate                     # wallet-seconds -> real live seconds
+        cost = real * pricing.COST_USD_PER_SEC[mode]
+        sell = real * pricing.mode_sell_usd_per_sec(mode)
+        tot_cost += cost; tot_sell += sell; tot_min += real / 60
+        out[name] = {"live_minutes": round(real / 60, 2), "ticks": e["ticks"],
+                     "provider_cost_usd": round(cost, 2), "customer_price_usd": round(sell, 2)}
+    return {"email": email or "(all accounts)", "since": since, "engines": out,
+            "total_live_minutes": round(tot_min, 2), "total_provider_cost_usd": round(tot_cost, 2),
+            "total_customer_price_usd": round(tot_sell, 2), "credit_added_minutes": round(topups / 60, 2)}
+
+
 @router.post("/balance")
 def balance(key: str = Form(...), email: str = Form(...)) -> dict:
     """Look up an account's credit (support: 'my credit didn't show')."""
