@@ -12,6 +12,7 @@ import { LocalModelsSetup, LocalModelsNotice } from "./components/LocalModelsSet
 import { RealzHome, type RealzMode } from "./components/RealzHome";
 import { RealzLogoMark } from "./components/RealzLogo";
 import { UpdateBanner } from "./components/UpdateBanner";
+import { HelpCenter, HelpButton } from "./components/HelpCenter";
 
 export function App() {
   const [active, setActive] = useState<TabName>("Home");
@@ -33,6 +34,8 @@ export function App() {
   // the first run) — it always starts unacknowledged for this session.
   const [consented, setConsented] = useState(false);
   const [showPromo, setShowPromo] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);   // "Ask Realz Two" help page
+  const closeHelp = useCallback(() => setHelpOpen(false), []);
   const ActiveTab = TAB_COMPONENTS[active];
   // In-page "go to" links (e.g. the Start page's 3 steps) — see tabs/index.ts goToTab().
   useEffect(() => {
@@ -56,6 +59,8 @@ export function App() {
         {consented && showPromo && <PromoModal onClose={() => setShowPromo(false)} />}
         <ConfirmDialog />
         {consented && <UpdateBanner />}
+        {consented && !helpOpen && <HelpButton onOpen={() => setHelpOpen(true)} />}
+        {helpOpen && <HelpCenter onClose={closeHelp} />}
         {consented && mode === "home" && <RealzHome onOpen={openMode} />}
         {consented && mode === "local" && localSetup && <LocalModelsSetup onContinue={closeLocalSetup} />}
 

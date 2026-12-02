@@ -1,95 +1,306 @@
 {
   "cats": [
-    {"id": "start", "icon": "🚀", "name": "Getting started", "hint": "Install, account, first GO LIVE"},
-    {"id": "whatsapp", "icon": "💬", "name": "WhatsApp & video apps", "hint": "WhatsApp, Zoom, Meet, OBS, TikTok Live"},
-    {"id": "sync", "icon": "👄", "name": "Lip sync & voice", "hint": "Voice matching your AI video"},
-    {"id": "cloud", "icon": "☁️", "name": "Cloud engines V1 · V2 · V3", "hint": "Full-body swap from one photo"},
-    {"id": "local", "icon": "🖥️", "name": "Local GPU face swap", "hint": "Unlimited face swap on your PC"},
-    {"id": "pay", "icon": "₦", "name": "Payments & credit", "hint": "Naira, card, transfer, USSD"},
-    {"id": "fix", "icon": "🛠️", "name": "Fix a problem", "hint": "Lag, black screen, errors"},
-    {"id": "safe", "icon": "🛡️", "name": "Privacy & safe use", "hint": "Watermark, rules, your data"}
+    {
+      "id": "start",
+      "icon": "🚀",
+      "name": "Getting started",
+      "hint": "Install, account, first GO LIVE"
+    },
+    {
+      "id": "whatsapp",
+      "icon": "💬",
+      "name": "WhatsApp & video apps",
+      "hint": "WhatsApp, Zoom, Meet, OBS, TikTok Live"
+    },
+    {
+      "id": "sync",
+      "icon": "👄",
+      "name": "Lip sync & voice",
+      "hint": "Voice matching your AI video"
+    },
+    {
+      "id": "cloud",
+      "icon": "☁️",
+      "name": "Cloud engines V1 · V2 · V3",
+      "hint": "Full-body swap from one photo"
+    },
+    {
+      "id": "local",
+      "icon": "🖥️",
+      "name": "Local GPU face swap",
+      "hint": "Unlimited face swap on your PC"
+    },
+    {
+      "id": "pay",
+      "icon": "₦",
+      "name": "Payments & credit",
+      "hint": "Naira, card, transfer, USSD"
+    },
+    {
+      "id": "fix",
+      "icon": "🛠️",
+      "name": "Fix a problem",
+      "hint": "Lag, black screen, errors"
+    },
+    {
+      "id": "safe",
+      "icon": "🛡️",
+      "name": "Privacy & safe use",
+      "hint": "Watermark, rules, your data"
+    }
   ],
   "qa": [
-    {"c": "start", "q": "What is Realz Two Cam?", "k": "about what is realz two cam app",
-     "a": "<p>Realz Two Cam is an AI camera for Windows 10 and 11. It changes your face — or your whole look: face, hair, body and outfit — live, and shows up as a normal camera called <b>“Realz Two Cam”</b> in WhatsApp Desktop (Windows 11), Zoom, Google Meet, OBS, TikTok Live Studio, Discord, Teams and Telegram.</p><p>It has two modes: <b>Cloud Body Swap</b> (works on any laptop, pay as you go) and <b>Local GPU Face Swap</b> (unlimited, runs on a strong PC).</p>"},
-    {"c": "start", "q": "How do I install Realz Two Cam?", "k": "install download setup installer exe",
-     "a": "<ol><li>Download the installer from <a href='/#download'>realztwo.onrender.com</a> (about 465 MB).</li><li>Double-click <b>RealzTwo-Setup.exe</b>. If Windows shows “Windows protected your PC”, click <b>More info → Run anyway</b>.</li><li>Click <b>Next</b>, accept the terms, and keep <b>“Install the virtual camera”</b> ticked.</li><li>When Windows asks “Do you want to allow this app to make changes?”, click <b>Yes</b> — this sets up the camera.</li><li>Click <b>Finish</b> and create your account in the app.</li></ol>"},
-    {"c": "start", "q": "How do I update to the newest version?", "k": "update upgrade new version install over old version notice",
-     "a": "<p>If your app shows <b>“New version available”</b>, click <b>Install new version</b>. It opens our website: download the installer, close Realz Two, and run it — it installs over your current version. Your account and photos are kept; just sign in again if asked.</p><p>Small fixes arrive automatically: open the app twice and you have them.</p>"},
-    {"c": "start", "q": "How do I go live for the first time?", "k": "first time go live start begin reference photo",
-     "a": "<ol><li>Open Realz Two Cam and pick <b>Cloud Body Swap</b> (any laptop) or <b>GPU Face Swap</b> (strong PC).</li><li>On Cloud, choose an engine (V2 or V3), then add <b>one clear, front-facing photo</b> of the look you want.</li><li>Press <b>✦ GO LIVE</b>. Your AI result appears on the right.</li><li>In your video app, choose the camera <b>“Realz Two Cam”</b>.</li></ol>"},
-    {"c": "start", "q": "What do I need to use it?", "k": "requirements system pc laptop windows internet webcam specs",
-     "a": "<ul><li>Windows 10 or 11 (64-bit) and a webcam.</li><li><b>Cloud:</b> a stable internet connection (Wi-Fi or strong mobile data). Any laptop works — the AI runs on our servers.</li><li><b>Local:</b> a gaming laptop or PC with a strong (NVIDIA) graphics card and about 5 GB free space.</li><li><b>Directly in WhatsApp + lip sync:</b> Windows 11.</li></ul>"},
-    {"c": "start", "q": "Is there a free trial?", "k": "free trial test try",
-     "a": "<p>New accounts get a {{TRIAL}} free trial of <b>Realz Two Local</b> (GPU face swap). The download is free. Cloud Body Swap is pay-as-you-go — buy a small amount of credit and only pay for the minutes you are live.</p>"},
-
-    {"c": "whatsapp", "q": "How do I use Realz Two Cam in WhatsApp?", "k": "whatsapp video call camera select choose directly",
-     "a": "<p><b>Windows 11 (latest version):</b></p><ol><li>In Realz Two, go live on V2 or V3.</li><li>Start your WhatsApp Desktop video call.</li><li>Open the camera menu in the call and choose <b>“Realz Two Cam”</b>. No YouCam or OBS needed.</li><li>For matching voice, turn on <b>Lip sync</b> and pick the microphone <b>“CABLE Output”</b> in WhatsApp.</li></ol><p><b>Windows 10:</b> WhatsApp needs YouCam in between — choose “Realz Two Cam” inside YouCam, then choose YouCam in WhatsApp.</p>"},
-    {"c": "whatsapp", "q": "WhatsApp doesn't show “Realz Two Cam”", "k": "whatsapp not showing not listed missing camera cannot see",
-     "a": "<ol><li>Directly-in-WhatsApp needs <b>Windows 11</b> and the <b>latest Realz Two installer</b> (2.1 or newer). Older versions only work through YouCam.</li><li>Close WhatsApp completely and open it again so it re-reads the camera list.</li><li>Still missing? Run the latest installer again with “Install the virtual camera” ticked, and click <b>Yes</b> on the Windows prompt.</li></ol>"},
-    {"c": "whatsapp", "q": "The camera shows “Connecting…”", "k": "connecting black blank screen camera nothing showing waiting",
-     "a": "<p>“Connecting…” means Realz Two isn’t sending video right now. Open Realz Two and press <b>GO LIVE</b> — your AI video appears within a few seconds. When you switch engines or press Stop, the camera briefly holds your last picture and then shows “Connecting…” until you are live again.</p>"},
-    {"c": "whatsapp", "q": "How do I use it in Zoom, Google Meet, OBS or TikTok Live?", "k": "zoom meet google obs tiktok discord teams telegram stream",
-     "a": "<p>Go live in Realz Two, then pick <b>“Realz Two Cam”</b> as the camera:</p><ul><li><b>Zoom:</b> Settings → Video → Camera.</li><li><b>Google Meet:</b> ⚙ → Video → Camera.</li><li><b>OBS Studio:</b> add a <b>Video Capture Device</b> source → Realz Two Cam.</li><li><b>TikTok Live Studio:</b> add a camera source → Realz Two Cam.</li><li><b>Discord:</b> User Settings → Voice &amp; Video → Camera.</li><li><b>Teams:</b> Settings → Devices → Camera.</li></ul>"},
-    {"c": "whatsapp", "q": "I see two cameras: “Realz Two Cam” and “Realz Two Cam (classic)”", "k": "two cameras classic which one duplicate",
-     "a": "<p>On Windows 11, always choose <b>“Realz Two Cam”</b>. “(classic)” is the older camera kept for compatibility — you normally don’t need it.</p>"},
-    {"c": "whatsapp", "q": "Does the other person see my real face?", "k": "real face privacy raw camera other person sees",
-     "a": "<p>No. Apps only receive the processed AI video from “Realz Two Cam” — never your raw webcam. (Your output carries a small “Made with AI” label until you remove it.)</p>"},
-
-    {"c": "sync", "q": "What is lip sync?", "k": "lip sync what is voice delay match lips",
-     "a": "<p>Cloud AI video takes a moment to create, so without help people hear you <b>before</b> your lips move. Lip sync sends your voice slightly delayed so voice and AI video arrive <b>together</b>. It is built into the V2 and V3 pages, right under the AI preview.</p>"},
-    {"c": "sync", "q": "How do I turn on lip sync?", "k": "turn on lip sync send my voice in sync enable",
-     "a": "<ol><li>Go live on V2 or V3.</li><li>Under the AI preview, press <b>“Send my voice in sync”</b> — it turns green: “✓ Lip sync is ON”.</li><li>In WhatsApp, Zoom or Meet, set the <b>microphone</b> to <b>“CABLE Output (VB-Audio Virtual Cable)”</b>.</li><li>Press <b>Auto-sync</b>, or move the slider until your lips match.</li></ol>"},
-    {"c": "sync", "q": "My voice comes before my lips move (or after)", "k": "voice before lips after behind early late out of sync",
-     "a": "<ul><li><b>Voice arrives first:</b> move the <b>Voice delay</b> slider to the right (more delay).</li><li><b>Lips move first:</b> move it to the left.</li><li>Easiest: while live, press <b>⟲ Auto-sync</b> and move your head for about 6 seconds — it measures the delay for you.</li></ul><p>Typical values: about 0.7 s on V2 and 0.5 s on V3. Your choice is remembered for each engine.</p>"},
-    {"c": "sync", "q": "It says the virtual audio cable isn't installed", "k": "vb cable not installed virtual microphone audio cable missing",
-     "a": "<p>Lip sync uses the free <b>VB-CABLE</b> virtual microphone by VB-Audio (one-time setup):</p><ol><li>Click <b>Get the free audio cable</b> in the app (or go to vb-audio.com/Cable) and download the Windows pack.</li><li>Unzip it, right-click <b>VBCABLE_Setup_x64.exe</b> → <b>Run as administrator</b> → <b>Install Driver</b>.</li><li>Restart your PC, then press <b>Send my voice in sync</b> again.</li></ol>"},
-    {"c": "sync", "q": "Which microphone do I pick in WhatsApp?", "k": "microphone mic pick choose cable output input",
-     "a": "<p>With lip sync ON, choose <b>“CABLE Output (VB-Audio Virtual Cable)”</b> as the microphone in WhatsApp/Zoom/Meet. Realz Two listens to your real microphone and sends your voice, in sync, through the cable.</p>"},
-    {"c": "sync", "q": "Does Auto-sync work before the call?", "k": "auto sync before call test measure",
-     "a": "<p>Yes. Auto-sync only needs you to be <b>live</b> in Realz Two — no call needed. Press GO LIVE, press Auto-sync and move your head a little for about 6 seconds.</p>"},
-
-    {"c": "cloud", "q": "Which engine should I use: V1, V2 or V3?", "k": "which engine best v1 v2 v3 difference choose compare",
-     "a": "<p>All three transform your whole look from one photo. Current prices:</p>{{ENGINE_PRICES}}<ul><li><b>V2:</b> good quality and works well in most rooms; has a 720p / 540p picture choice.</li><li><b>V3:</b> lasts the longest on your balance; needs <b>good lighting</b> and a steady pose.</li><li><b>V1:</b> sharp and detailed; under maintenance and retiring on 27 Dec 2026.</li></ul><p>One balance works for every engine.</p>"},
-    {"c": "cloud", "q": "What is V2 picture quality (720p / 540p)?", "k": "720p 540p quality sharper lighter v2",
-     "a": "<p>On the V2 page, choose before GO LIVE: <b>720p</b> is sharper (default); <b>540p</b> is lighter and smoother on slower laptops. Same price.</p>"},
-    {"c": "cloud", "q": "V3 looks blurry or glitchy", "k": "v3 blurry glitch bad quality dark lighting",
-     "a": "<p>V3 copies what your webcam sees, so light matters a lot. Face a window or a lamp, avoid strong light behind you, keep your head fairly steady, and use a clear front-facing reference photo. In a dim room, try <b>V2</b> instead.</p>"},
-    {"c": "cloud", "q": "What reference photo works best?", "k": "reference photo picture best tips",
-     "a": "<p>One clear, front-facing photo with a plain background and good light. Avoid sunglasses, heavy filters and group photos. V2 may refuse celebrity look-alikes.</p>"},
-    {"c": "cloud", "q": "An engine says it's busy", "k": "busy engine high demand not available",
-     "a": "<p>That engine is serving many people at that moment. Switch to another engine (V2 or V3) and press GO LIVE — your balance works on all of them.</p>"},
-
-    {"c": "local", "q": "What is Realz Two Local (GPU Face Swap)?", "k": "local gpu face swap offline unlimited",
-     "a": "<p>Unlimited face swap that runs entirely on your own computer — private, works offline after setup, and keeps your own hair and body. It costs <b>{{LOCAL_PRICE}} / month</b> (renew yourself; nothing is charged automatically). Best on gaming laptops/PCs with a strong NVIDIA graphics card. Includes voice changer, background blur/green screen and recording.</p>"},
-    {"c": "local", "q": "Local asks me to download AI models", "k": "models download 3gb ai models setup local",
-     "a": "<p>The first time you open Local, it offers to download the AI models (about 3 GB, once). Press <b>Download now</b> — it resumes if your connection drops — or <b>Skip for now</b> and come back later. Cloud engines don’t need this download.</p>"},
-
-    {"c": "pay", "q": "How do I pay?", "k": "pay payment buy credit naira card transfer ussd flutterwave",
-     "a": "<p>Inside the app, in <b>naira</b>, by card, bank transfer or USSD (via Flutterwave). Cloud uses pay-as-you-go credit packages (shown in dollars with the naira amount next to them); larger packages include a bonus. Local is a monthly plan you renew yourself.</p>"},
-    {"c": "pay", "q": "When does billing start and stop?", "k": "billing start stop charged minutes when charge",
-     "a": "<p>Cloud billing starts when you press <b>GO LIVE</b> and stops when you press <b>Stop</b> — you only pay while live. Whatever is left stays on your balance for next time.</p>"},
-    {"c": "pay", "q": "How much does it cost?", "k": "price cost how much per minute",
-     "a": "<p>Cloud, per 10 minutes live:</p>{{ENGINE_PRICES}}<p>Local GPU Face Swap: <b>{{LOCAL_PRICE}} / month</b>.</p>"},
-    {"c": "pay", "q": "I paid but my credit didn't show", "k": "paid not showing credit missing payment failed",
-     "a": "<p>Close and reopen the Credits page after a minute — bank transfers can take a little longer. If it still doesn’t show, email <a href='mailto:support@apexcam.app'>support@apexcam.app</a> with your account email and the payment reference.</p>"},
-
-    {"c": "fix", "q": "WhatsApp or my laptop is lagging or freezing", "k": "lag slow hang freeze freezing laptop whatsapp not responding",
-     "a": "<ol><li>Close apps you don’t need — especially browsers with many tabs and other heavy apps. Low memory is the most common cause.</li><li>On V2, choose <b>540p</b> before GO LIVE.</li><li>Use the latest Realz Two version — it sends a lighter picture and automatically eases off when your PC is overloaded (you’ll see a tip).</li><li>Use Wi-Fi or a strong connection.</li></ol>"},
-    {"c": "fix", "q": "“Failed to fetch” or “check your connection”", "k": "failed to fetch internet connection offline error",
-     "a": "<p>Your internet dropped for a moment. Check Wi-Fi/data, then press GO LIVE again. If the engine itself isn’t answering, close Realz Two completely and reopen it.</p>"},
-    {"c": "fix", "q": "The AI video freezes or only shows my photo", "k": "frozen video only photo still picture stuck not moving",
-     "a": "<ol><li>Press <b>Stop</b>, wait 3 seconds, press <b>GO LIVE</b> again.</li><li>Try the other engine (V2 ↔ V3).</li><li>Close heavy apps to free memory, and check your internet.</li></ol>"},
-    {"c": "fix", "q": "My webcam isn't found", "k": "webcam not found camera not detected no camera",
-     "a": "<p>Make sure no other app is holding your webcam, then GO LIVE again. Check Windows Settings → Privacy → Camera allows desktop apps. Realz Two skips virtual cameras automatically and uses your real webcam.</p>"},
-    {"c": "fix", "q": "Windows says “Windows protected your PC”", "k": "smartscreen windows protected run anyway blocked",
-     "a": "<p>Click <b>More info</b>, then <b>Run anyway</b>. This appears for new apps that aren’t yet widely downloaded.</p>"},
-
-    {"c": "safe", "q": "Why is there a “Made with AI” label?", "k": "watermark label made with ai remove",
-     "a": "<p>Your video shows a small “Made with AI | Realz Two” label so viewers know it’s AI. You can remove it for good with a one-time payment in the app — and you get 3 free cloud minutes as a thank-you.</p>"},
-    {"c": "safe", "q": "What am I allowed to use it for?", "k": "allowed rules legal scam terms misuse",
-     "a": "<p>Streaming, content creation, video calls and fun. Never use it for scams, fraud, impersonating real people to deceive, or anything illegal — misuse leads to account blocking. Only use someone’s likeness or voice with their consent.</p>"},
-    {"c": "safe", "q": "Is my camera private?", "k": "privacy data private safe camera",
-     "a": "<p>Local mode keeps everything on your computer. Cloud mode sends your webcam to our AI engines only while you are live, to create your AI video. Other apps only receive the AI output, never your raw camera.</p>"}
+    {
+      "c": "start",
+      "q": "What is Realz Two Cam?",
+      "k": "about what is realz two cam app",
+      "a": "<p>Realz Two Cam is an AI camera for Windows 10 and 11. It changes your face — or your whole look: face, hair, body and outfit — live, and shows up as a normal camera called <b>“Realz Two Cam”</b> in WhatsApp Desktop (Windows 11), Zoom, Google Meet, OBS, TikTok Live Studio, Discord, Teams and Telegram.</p><p>It has two modes: <b>Cloud Body Swap</b> (works on any laptop, pay as you go) and <b>Local GPU Face Swap</b> (unlimited, runs on a strong PC).</p>",
+      "why": "It works as a normal camera, so every video app can use it without plugins — and the AI runs either on our servers (any laptop) or on your own graphics card (unlimited)."
+    },
+    {
+      "c": "start",
+      "q": "How do I install Realz Two Cam?",
+      "k": "install download setup installer exe",
+      "a": "<ol><li>Download the installer from <a href='/#download'>realztwo.onrender.com</a> (about 465 MB).</li><li>Double-click <b>RealzTwo-Setup.exe</b>. If Windows shows “Windows protected your PC”, click <b>More info → Run anyway</b>.</li><li>Click <b>Next</b>, accept the terms, and keep <b>“Install the virtual camera”</b> ticked.</li><li>When Windows asks “Do you want to allow this app to make changes?”, click <b>Yes</b> — this sets up the camera.</li><li>Click <b>Finish</b> and create your account in the app.</li></ol>",
+      "why": "The Windows prompt is needed because the camera that WhatsApp and Zoom see is a system camera — Windows only lets an app add one with your permission. “More info → Run anyway” appears simply because the app is new."
+    },
+    {
+      "c": "start",
+      "q": "How do I update to the newest version?",
+      "k": "update upgrade new version install over old version notice",
+      "a": "<p>If your app shows <b>“New version available”</b>, click <b>Install new version</b>. It opens our website: download the installer, close Realz Two, and run it — it installs over your current version. Your account and photos are kept; just sign in again if asked.</p><p>Small fixes arrive automatically: open the app twice and you have them.</p>",
+      "why": "Big changes (like the WhatsApp camera) live inside the installer, so they need a fresh install. Small fixes download quietly in the background and apply the next time you open the app."
+    },
+    {
+      "c": "start",
+      "q": "How do I go live for the first time?",
+      "k": "first time go live start begin reference photo",
+      "a": "<ol><li>Open Realz Two Cam and pick <b>Cloud Body Swap</b> (any laptop) or <b>GPU Face Swap</b> (strong PC).</li><li>On Cloud, choose an engine (V2 or V3), then add <b>one clear, front-facing photo</b> of the look you want.</li><li>Press <b>✦ GO LIVE</b>. Your AI result appears on the right.</li><li>In your video app, choose the camera <b>“Realz Two Cam”</b>.</li></ol>",
+      "why": "The AI copies the person in your reference photo onto your live movements, so one clear, front-facing photo gives the most natural result."
+    },
+    {
+      "c": "start",
+      "q": "What do I need to use it?",
+      "k": "requirements system pc laptop windows internet webcam specs",
+      "a": "<ul><li>Windows 10 or 11 (64-bit) and a webcam.</li><li><b>Cloud:</b> a stable internet connection (Wi-Fi or strong mobile data). Any laptop works — the AI runs on our servers.</li><li><b>Local:</b> a gaming laptop or PC with a strong (NVIDIA) graphics card and about 5 GB free space.</li><li><b>Directly in WhatsApp + lip sync:</b> Windows 11.</li></ul>",
+      "why": "Cloud engines do the heavy AI work on our servers, so your laptop only sends and receives video. Local does the AI on your own graphics card, so it needs a strong one."
+    },
+    {
+      "c": "start",
+      "q": "Is there a free trial?",
+      "k": "free trial test try",
+      "a": "<p>New accounts get a {{TRIAL}} free trial of <b>Realz Two Local</b> (GPU face swap). The download is free. Cloud Body Swap is pay-as-you-go — buy a small amount of credit and only pay for the minutes you are live.</p>"
+    },
+    {
+      "c": "whatsapp",
+      "q": "How do I use Realz Two Cam in WhatsApp?",
+      "k": "whatsapp video call camera select choose directly",
+      "a": "<p><b>Windows 11 (latest version):</b></p><ol><li>In Realz Two, go live on V2 or V3.</li><li>Start your WhatsApp Desktop video call.</li><li>Open the camera menu in the call and choose <b>“Realz Two Cam”</b>. No YouCam or OBS needed.</li><li>For matching voice, turn on <b>Lip sync</b> and pick the microphone <b>“CABLE Output”</b> in WhatsApp.</li></ol><p><b>Windows 10:</b> WhatsApp needs YouCam in between — choose “Realz Two Cam” inside YouCam, then choose YouCam in WhatsApp.</p>",
+      "why": "WhatsApp Desktop only lists the newest kind of Windows camera. Realz Two 2.1 installs exactly that camera on Windows 11, which is why it now appears directly. Windows 10 doesn’t support that camera type, so YouCam is still needed there."
+    },
+    {
+      "c": "whatsapp",
+      "q": "WhatsApp doesn't show “Realz Two Cam”",
+      "k": "whatsapp not showing not listed missing camera cannot see",
+      "a": "<ol><li>Directly-in-WhatsApp needs <b>Windows 11</b> and the <b>latest Realz Two installer</b> (2.1 or newer). Older versions only work through YouCam.</li><li>Close WhatsApp completely and open it again so it re-reads the camera list.</li><li>Still missing? Run the latest installer again with “Install the virtual camera” ticked, and click <b>Yes</b> on the Windows prompt.</li></ol>",
+      "why": "WhatsApp reads the list of cameras when it opens, so a camera added while it was open only appears after a restart. Older Realz Two versions (and Windows 10) don’t have the WhatsApp-compatible camera at all."
+    },
+    {
+      "c": "whatsapp",
+      "q": "The camera shows “Connecting…”",
+      "k": "connecting black blank screen camera nothing showing waiting",
+      "a": "<p>“Connecting…” means Realz Two isn’t sending video right now. Open Realz Two and press <b>GO LIVE</b> — your AI video appears within a few seconds. When you switch engines or press Stop, the camera briefly holds your last picture and then shows “Connecting…” until you are live again.</p>",
+      "why": "The camera only shows your AI picture while Realz Two is sending it. Between engines, or before GO LIVE, it holds your last picture for a moment and then shows “Connecting…” instead of a frozen or black screen."
+    },
+    {
+      "c": "whatsapp",
+      "q": "How do I use it in Zoom, Google Meet, OBS or TikTok Live?",
+      "k": "zoom meet google obs tiktok discord teams telegram stream",
+      "a": "<p>Go live in Realz Two, then pick <b>“Realz Two Cam”</b> as the camera:</p><ul><li><b>Zoom:</b> Settings → Video → Camera.</li><li><b>Google Meet:</b> ⚙ → Video → Camera.</li><li><b>OBS Studio:</b> add a <b>Video Capture Device</b> source → Realz Two Cam.</li><li><b>TikTok Live Studio:</b> add a camera source → Realz Two Cam.</li><li><b>Discord:</b> User Settings → Voice &amp; Video → Camera.</li><li><b>Teams:</b> Settings → Devices → Camera.</li></ul>"
+    },
+    {
+      "c": "whatsapp",
+      "q": "I see two cameras: “Realz Two Cam” and “Realz Two Cam (classic)”",
+      "k": "two cameras classic which one duplicate",
+      "a": "<p>On Windows 11, always choose <b>“Realz Two Cam”</b>. “(classic)” is the older camera kept for compatibility — you normally don’t need it.</p>",
+      "why": "On Windows 11 the new camera works in every app, including WhatsApp. The classic one is kept only so very old setups keep working."
+    },
+    {
+      "c": "whatsapp",
+      "q": "Does the other person see my real face?",
+      "k": "real face privacy raw camera other person sees",
+      "a": "<p>No. Apps only receive the processed AI video from “Realz Two Cam” — never your raw webcam. (Your output carries a small “Made with AI” label until you remove it.)</p>"
+    },
+    {
+      "c": "sync",
+      "q": "What is lip sync?",
+      "k": "lip sync what is voice delay match lips",
+      "a": "<p>Cloud AI video takes a moment to create, so without help people hear you <b>before</b> your lips move. Lip sync sends your voice slightly delayed so voice and AI video arrive <b>together</b>. It is built into the V2 and V3 pages, right under the AI preview.</p>",
+      "why": "Your voice reaches the call instantly, but the AI video needs a moment to be created in the cloud. Delaying the voice by the same amount makes them arrive together."
+    },
+    {
+      "c": "sync",
+      "q": "How do I turn on lip sync?",
+      "k": "turn on lip sync send my voice in sync enable",
+      "a": "<ol><li>Go live on V2 or V3.</li><li>Under the AI preview, press <b>“Send my voice in sync”</b> — it turns green: “✓ Lip sync is ON”.</li><li>In WhatsApp, Zoom or Meet, set the <b>microphone</b> to <b>“CABLE Output (VB-Audio Virtual Cable)”</b>.</li><li>Press <b>Auto-sync</b>, or move the slider until your lips match.</li></ol>",
+      "why": "WhatsApp can only delay your voice if it comes through Realz Two — that’s why you pick “CABLE Output” as the microphone: it carries your voice, delayed to match the video."
+    },
+    {
+      "c": "sync",
+      "q": "My voice comes before my lips move (or after)",
+      "k": "voice before lips after behind early late out of sync",
+      "a": "<ul><li><b>Voice arrives first:</b> move the <b>Voice delay</b> slider to the right (more delay).</li><li><b>Lips move first:</b> move it to the left.</li><li>Easiest: while live, press <b>⟲ Auto-sync</b> and move your head for about 6 seconds — it measures the delay for you.</li></ul><p>Typical values: about 0.7 s on V2 and 0.5 s on V3. Your choice is remembered for each engine.</p>",
+      "why": "Each engine and internet connection adds a slightly different delay. Auto-sync compares your real head movement with the AI video’s movement to measure the exact gap."
+    },
+    {
+      "c": "sync",
+      "q": "It says the virtual audio cable isn't installed",
+      "k": "vb cable not installed virtual microphone audio cable missing",
+      "a": "<p>Lip sync uses the free <b>VB-CABLE</b> virtual microphone by VB-Audio (one-time setup):</p><ol><li>Click <b>Get the free audio cable</b> in the app (or go to vb-audio.com/Cable) and download the Windows pack.</li><li>Unzip it, right-click <b>VBCABLE_Setup_x64.exe</b> → <b>Run as administrator</b> → <b>Install Driver</b>.</li><li>Restart your PC, then press <b>Send my voice in sync</b> again.</li></ol>",
+      "why": "VB-CABLE is a free virtual microphone made by VB-Audio. Its licence doesn’t allow us to put it inside our installer, so it’s a quick one-time install from their website."
+    },
+    {
+      "c": "sync",
+      "q": "Which microphone do I pick in WhatsApp?",
+      "k": "microphone mic pick choose cable output input",
+      "a": "<p>With lip sync ON, choose <b>“CABLE Output (VB-Audio Virtual Cable)”</b> as the microphone in WhatsApp/Zoom/Meet. Realz Two listens to your real microphone and sends your voice, in sync, through the cable.</p>"
+    },
+    {
+      "c": "sync",
+      "q": "Does Auto-sync work before the call?",
+      "k": "auto sync before call test measure",
+      "a": "<p>Yes. Auto-sync only needs you to be <b>live</b> in Realz Two — no call needed. Press GO LIVE, press Auto-sync and move your head a little for about 6 seconds.</p>"
+    },
+    {
+      "c": "cloud",
+      "q": "Which engine should I use: V1, V2 or V3?",
+      "k": "which engine best v1 v2 v3 difference choose compare",
+      "a": "<p>All three transform your whole look from one photo. Current prices:</p>{{ENGINE_PRICES}}<ul><li><b>V2:</b> good quality and works well in most rooms; has a 720p / 540p picture choice.</li><li><b>V3:</b> lasts the longest on your balance; needs <b>good lighting</b> and a steady pose.</li><li><b>V1:</b> sharp and detailed; under maintenance and retiring on 27 Dec 2026.</li></ul><p>One balance works for every engine.</p>",
+      "why": "Each engine is a different AI with its own cost per minute — that’s why the same balance lasts longer on V3 than on V1."
+    },
+    {
+      "c": "cloud",
+      "q": "What is V2 picture quality (720p / 540p)?",
+      "k": "720p 540p quality sharper lighter v2",
+      "a": "<p>On the V2 page, choose before GO LIVE: <b>720p</b> is sharper (default); <b>540p</b> is lighter and smoother on slower laptops. Same price.</p>",
+      "why": "540p has fewer pixels to send and decode, so it needs less internet and less computer power — that’s why it is smoother on slower laptops and weak networks."
+    },
+    {
+      "c": "cloud",
+      "q": "V3 looks blurry or glitchy",
+      "k": "v3 blurry glitch bad quality dark lighting",
+      "a": "<p>V3 copies what your webcam sees, so light matters a lot. Face a window or a lamp, avoid strong light behind you, keep your head fairly steady, and use a clear front-facing reference photo. In a dim room, try <b>V2</b> instead.</p>",
+      "why": "V3 rebuilds your look from what the webcam sees. In poor light the webcam picture is dark and grainy, so the AI has less detail to work with."
+    },
+    {
+      "c": "cloud",
+      "q": "What reference photo works best?",
+      "k": "reference photo picture best tips",
+      "a": "<p>One clear, front-facing photo with a plain background and good light. Avoid sunglasses, heavy filters and group photos. V2 may refuse celebrity look-alikes.</p>"
+    },
+    {
+      "c": "cloud",
+      "q": "An engine says it's busy",
+      "k": "busy engine high demand not available",
+      "a": "<p>That engine is serving many people at that moment. Switch to another engine (V2 or V3) and press GO LIVE — your balance works on all of them.</p>",
+      "why": "Each engine has a limited number of live sessions at once; when it is full, the other engines usually still have room."
+    },
+    {
+      "c": "local",
+      "q": "What is Realz Two Local (GPU Face Swap)?",
+      "k": "local gpu face swap offline unlimited",
+      "a": "<p>Unlimited face swap that runs entirely on your own computer — private, works offline after setup, and keeps your own hair and body. It costs <b>{{LOCAL_PRICE}} / month</b> (renew yourself; nothing is charged automatically). Best on gaming laptops/PCs with a strong NVIDIA graphics card. Includes voice changer, background blur/green screen and recording.</p>"
+    },
+    {
+      "c": "local",
+      "q": "Local asks me to download AI models",
+      "k": "models download 3gb ai models setup local",
+      "a": "<p>The first time you open Local, it offers to download the AI models (about 3 GB, once). Press <b>Download now</b> — it resumes if your connection drops — or <b>Skip for now</b> and come back later. Cloud engines don’t need this download.</p>"
+    },
+    {
+      "c": "pay",
+      "q": "How do I pay?",
+      "k": "pay payment buy credit naira card transfer ussd flutterwave",
+      "a": "<p>Inside the app, in <b>naira</b>, by card, bank transfer or USSD (via Flutterwave). Cloud uses pay-as-you-go credit packages (shown in dollars with the naira amount next to them); larger packages include a bonus. Local is a monthly plan you renew yourself.</p>",
+      "why": "Prices are shown in dollars because the AI engines charge us in dollars; you pay the naira equivalent through Flutterwave, so local cards, transfers and USSD all work."
+    },
+    {
+      "c": "pay",
+      "q": "When does billing start and stop?",
+      "k": "billing start stop charged minutes when charge",
+      "a": "<p>Cloud billing starts when you press <b>GO LIVE</b> and stops when you press <b>Stop</b> — you only pay while live. Whatever is left stays on your balance for next time.</p>",
+      "why": "The AI engine starts working for you the moment you press GO LIVE, so time counts from then until you press Stop."
+    },
+    {
+      "c": "pay",
+      "q": "How much does it cost?",
+      "k": "price cost how much per minute",
+      "a": "<p>Cloud, per 10 minutes live:</p>{{ENGINE_PRICES}}<p>Local GPU Face Swap: <b>{{LOCAL_PRICE}} / month</b>.</p>"
+    },
+    {
+      "c": "pay",
+      "q": "I paid but my credit didn't show",
+      "k": "paid not showing credit missing payment failed",
+      "a": "<p>Close and reopen the Credits page after a minute — bank transfers can take a little longer. If it still doesn’t show, email <a href='mailto:support@apexcam.app'>support@apexcam.app</a> with your account email and the payment reference.</p>"
+    },
+    {
+      "c": "fix",
+      "q": "WhatsApp or my laptop is lagging or freezing",
+      "k": "lag slow hang freeze freezing laptop whatsapp not responding",
+      "a": "<ol><li>Close apps you don’t need — especially browsers with many tabs and other heavy apps. Low memory is the most common cause.</li><li>On V2, choose <b>540p</b> before GO LIVE.</li><li>Use the latest Realz Two version — it sends a lighter picture and automatically eases off when your PC is overloaded (you’ll see a tip).</li><li>Use Wi-Fi or a strong connection.</li></ol>",
+      "why": "A video call, the AI video and Realz Two all share your computer’s memory and processor. When memory runs out, Windows slows everything down — closing other apps gives them room."
+    },
+    {
+      "c": "fix",
+      "q": "My internet is weak or keeps dropping",
+      "k": "weak internet network poor connection reconnect drop data signal",
+      "a": "<p>Realz Two handles weak internet for you:</p><ul><li>At GO LIVE it checks your connection. If it is weak, V2 uses the lighter 540p and V3 sends a lighter video.</li><li>If your AI video freezes, you see a message and WhatsApp keeps showing your last picture.</li><li>If it stays frozen for about 15 seconds, Realz Two <b>reconnects by itself</b> (up to 3 times). Pressing Stop or GO LIVE always takes control back.</li></ul><p>Live AI video needs roughly 1.5–2 Mbps both ways — Wi-Fi or strong 4G works best.</p>",
+      "why": "Live AI video is made in the cloud, so the video has to travel both ways. A lighter picture needs less internet, and reconnecting starts a fresh, clean connection."
+    },
+    {
+      "c": "fix",
+      "q": "“Failed to fetch” or “check your connection”",
+      "k": "failed to fetch internet connection offline error",
+      "a": "<p>Your internet dropped for a moment. Check Wi-Fi/data, then press GO LIVE again. If the engine itself isn’t answering, close Realz Two completely and reopen it.</p>"
+    },
+    {
+      "c": "fix",
+      "q": "The AI video freezes or only shows my photo",
+      "k": "frozen video only photo still picture stuck not moving",
+      "a": "<ol><li>Press <b>Stop</b>, wait 3 seconds, press <b>GO LIVE</b> again.</li><li>Try the other engine (V2 ↔ V3).</li><li>Close heavy apps to free memory, and check your internet.</li></ol>",
+      "why": "A fresh GO LIVE starts a new connection to the AI engine, which clears most freezes caused by a network hiccup."
+    },
+    {
+      "c": "fix",
+      "q": "My webcam isn't found",
+      "k": "webcam not found camera not detected no camera",
+      "a": "<p>Make sure no other app is holding your webcam, then GO LIVE again. Check Windows Settings → Privacy → Camera allows desktop apps. Realz Two skips virtual cameras automatically and uses your real webcam.</p>"
+    },
+    {
+      "c": "fix",
+      "q": "Windows says “Windows protected your PC”",
+      "k": "smartscreen windows protected run anyway blocked",
+      "a": "<p>Click <b>More info</b>, then <b>Run anyway</b>. This appears for new apps that aren’t yet widely downloaded.</p>"
+    },
+    {
+      "c": "safe",
+      "q": "Why is there a “Made with AI” label?",
+      "k": "watermark label made with ai remove",
+      "a": "<p>Your video shows a small “Made with AI | Realz Two” label so viewers know it’s AI. You can remove it for good with a one-time payment in the app — and you get 3 free cloud minutes as a thank-you.</p>",
+      "why": "It keeps things honest — viewers can see the video is AI-generated, which protects you and everyone on the call."
+    },
+    {
+      "c": "safe",
+      "q": "What am I allowed to use it for?",
+      "k": "allowed rules legal scam terms misuse",
+      "a": "<p>Streaming, content creation, video calls and fun. Never use it for scams, fraud, impersonating real people to deceive, or anything illegal — misuse leads to account blocking. Only use someone’s likeness or voice with their consent.</p>"
+    },
+    {
+      "c": "safe",
+      "q": "Is my camera private?",
+      "k": "privacy data private safe camera",
+      "a": "<p>Local mode keeps everything on your computer. Cloud mode sends your webcam to our AI engines only while you are live, to create your AI video. Other apps only receive the AI output, never your raw camera.</p>",
+      "why": "Apps such as WhatsApp only ever receive the AI output from “Realz Two Cam”, never your raw webcam picture."
+    }
   ]
 }

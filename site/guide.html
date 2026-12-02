@@ -64,6 +64,7 @@ details .a ol,details .a ul{margin:6px 0;padding-left:22px}
 .step li{margin:4px 0}
 .tag{display:inline-block;font-size:12px;font-weight:700;color:var(--green);background:rgba(53,196,106,.14);border-radius:999px;padding:3px 10px;margin-bottom:6px}
 footer{padding:28px 0 46px;border-top:1px solid var(--line);color:var(--muted);font-size:14px;text-align:center}
+.why{margin-top:10px;background:rgba(255,196,0,.07);border:1px solid rgba(255,196,0,.25);border-radius:12px;padding:10px 14px;font-size:14px;color:#e8dcb8}
 mark{background:rgba(106,160,255,.28);color:inherit;border-radius:3px;padding:0 2px}
 @media (max-width:760px){.cats,.steps{grid-template-columns:1fr}.top a.dl{display:none}}
 </style>
@@ -181,12 +182,14 @@ mark{background:rgba(106,160,255,.28);color:inherit;border-radius:3px;padding:0 
     var words = norm(text).split(/\s+/).filter(Boolean);
     if (!words.length) return [];
     var terms = expand(words);
-    return QA.map(function (x) { return { x: x, s: score(x, terms) }; })
+    var phrase = norm(text).trim();
+    return QA.map(function (x) { return { x: x, s: score(x, terms) + (phrase.length > 3 && x._q.indexOf(phrase) >= 0 ? 8 : 0) }; })
              .filter(function (r) { return r.s > 2; }).sort(function (a, b) { return b.s - a.s; }).slice(0, 4);
   }
   function catName(id) { var c = CATS.filter(function (c) { return c.id === id; })[0]; return c ? c.name : ""; }
   function card(x, first) {
-    return "<div class='ans" + (first ? "" : " minor") + "'><div class='cat'>" + catName(x.c) + "</div><div class='q'>" + x.q + "</div><div class='a'>" + fill(x.a) + "</div></div>";
+    return "<div class='ans" + (first ? "" : " minor") + "'><div class='cat'>" + catName(x.c) + "</div><div class='q'>" + x.q + "</div><div class='a'>" + fill(x.a) + "</div>" +
+      (x.why ? "<div class='why'><b>💡 Why:</b> " + x.why + "</div>" : "") + "</div>";
   }
   var box = document.getElementById("answers"), input = document.getElementById("q");
   function render() {
@@ -211,7 +214,8 @@ mark{background:rgba(106,160,255,.28);color:inherit;border-radius:3px;padding:0 
   function showCat(id) {
     [].forEach.call(catsEl.children, function (b) { b.classList.toggle("on", b.getAttribute("data-c") === id); });
     listEl.innerHTML = QA.filter(function (x) { return x.c === id; }).map(function (x) {
-      return "<details><summary>" + x.q + "</summary><div class='a'>" + fill(x.a) + "</div></details>"; }).join("");
+      return "<details><summary>" + x.q + "</summary><div class='a'>" + fill(x.a) +
+        (x.why ? "<p class='why'><b>💡 Why:</b> " + x.why + "</p>" : "") + "</div></details>"; }).join("");
   }
   catsEl.addEventListener("click", function (e) { var b = e.target.closest("button"); if (b) showCat(b.getAttribute("data-c")); });
   showCat(CATS[0].id);
