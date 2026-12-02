@@ -195,8 +195,8 @@
     {
       "c": "cloud",
       "q": "V3 looks blurry or glitchy",
-      "k": "v3 blurry glitch bad quality dark lighting",
-      "a": "<p>V3 copies what your webcam sees, so light matters a lot. Face a window or a lamp, avoid strong light behind you, keep your head fairly steady, and use a clear front-facing reference photo. In a dim room, try <b>V2</b> instead.</p>",
+      "k": "v3 blurry glitch bad quality dark lighting low light boost dim dark room brighten",
+      "a": "<p>V3 copies what your webcam sees, so light matters a lot:</p><ul><li>Keep <b>Low-light boost</b> on (V3 page) — in a dim room it brightens your camera before V3 sees it.</li><li>Face a window or a lamp, and avoid strong light behind you.</li><li>Keep your head fairly steady and use a clear, front-facing reference photo.</li><li>Keep picture quality on <b>Auto</b>; with strong internet and a strong PC, try <b>720p</b> for the sharpest result.</li></ul><p>In a very dark room, try <b>V2</b> instead.</p>",
       "why": "V3 rebuilds your look from what the webcam sees. In poor light the webcam picture is dark and grainy, so the AI has less detail to work with."
     },
     {

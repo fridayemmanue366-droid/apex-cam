@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
 import { api } from "../api/client";
 import RzWorker from "./rzLive.worker?worker&inline";
+import BoostWorker from "./rzBoost.worker?worker&inline";
 import { SafeSharePicker, type PickerHandle } from "./SafeSharePicker";
 
 // Realz Two Server V2 (Vidu S2-Editing) and V3 (Xmax X2.1) — live body swap.
@@ -143,6 +144,13 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const [phase, setPhase] = useState<Phase>("idle");
   const [status, setStatus] = useState<string>("");
   const [loadTip, setLoadTip] = useState<string | null>(null);   // PC busy / low memory hint while live
+  // V3 Low-light boost (owner, 2026-12-02): brightens a dim webcam before V3 sees it.
+  // On by default; in good light it passes the picture through untouched.
+  const [boost, setBoost] = useState<boolean>(() => {
+    try { return localStorage.getItem("realz.v3boost") !== "off"; } catch { return true; }
+  });
+  const [boostGain, setBoostGain] = useState<number | null>(null);
+  const [startTip, setStartTip] = useState(false);               // "close heavy apps" tip for the first seconds live
   // Weak-internet handling (owner, 2026-12-02): message + automatic reconnect.
   const [netTip, setNetTip] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -230,7 +238,9 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         // The Cloud section pre-opens the webcam in the engine for V1 (old exclusive
         // DirectShow way) — release it first or Windows would refuse us the camera.
         await fetch(`${ENGINE}/pipeline/stop`, { method: "POST" }).catch(() => undefined);
-        const cam = await openRealWebcam(model === "v3" && v3Eff === "720p" ? 1280 : 640, model === "v3" && v3Eff === "720p" ? 720 : 360);
+        // V3 gets a webcam picture as big as the size it works at (owner, 2026-12-02):
+        // a 640x360 picture enlarged to 960x540 lost detail. V2 keeps the light 640x360.
+        const cam = model === "v3" ? await openRealWebcam(v3Size.w, v3Size.h) : await openRealWebcam();
         camTrack = cam.getVideoTracks()[0];
         liveRef.current.cam = camTrack;
         cleanups.push(() => { liveRef.current = { cam: null, out: null }; });
@@ -295,12 +305,30 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       };
       worker.postMessage({ type: "tick", url: CLOUD, token: getToken() ?? "", sessionId: sid });
 
+      // V3 Low-light boost: webcam -> (brighten when dim, in a worker) -> V3.
+      // Falls back to the plain webcam if anything about it isn't available.
+      const boostTrack = async (track: MediaStreamTrack): Promise<MediaStreamTrack> => {
+        if (!boost || !HAS_INSERTABLE) return track;
+        try {
+          const proc = new W.MediaStreamTrackProcessor({ track });
+          const gen = new W.MediaStreamTrackGenerator({ kind: "video" });
+          const bw = new BoostWorker();
+          bw.onmessage = (ev: MessageEvent) => { if (ev.data?.type === "gain") setBoostGain(ev.data.gain); };
+          bw.postMessage({ type: "start", readable: proc.readable, writable: gen.writable }, [proc.readable, gen.writable]);
+          cleanups.push(() => { bw.postMessage({ type: "stop" }); bw.terminate(); gen.stop(); setBoostGain(null); });
+          return gen as MediaStreamTrack;
+        } catch (err) {
+          console.warn("low-light boost unavailable:", err);
+          return track;
+        }
+      };
+
       // 4) Provider SDK.
       const mount = mountRef.current!;
       let v: HTMLVideoElement;
       try {
         v = model === "v3"
-          ? await startXmax(session, camTrack, refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus,
+          ? await startXmax(session, await boostTrack(camTrack), refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus,
                             weakNet ? 15 : FPS, v3Size.w, v3Size.h)
           : await startVidu(session, camTrack, mount, cleanups, setStatus);
       } catch (e) {
@@ -397,6 +425,9 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         }, 1000);
         cleanups.push(() => clearInterval(wd));
       }
+      setStartTip(true);
+      const tipT = setTimeout(() => setStartTip(false), 20000);
+      cleanups.push(() => { clearTimeout(tipT); setStartTip(false); });
       setPhase("live"); setStatus("");
     } catch (e) {
       setErr(e instanceof Error ? e.message : "Couldn't go live — please try again.");
@@ -466,6 +497,23 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
               <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
                 Auto picks 480p, 540p or 720p for your internet and PC. 720p needs strong internet and a strong PC. Same price.
               </p>
+              <div className="rz-live-label" style={{ marginTop: 18 }}>Low-light boost</div>
+              <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+                {([true, false] as const).map((on) => (
+                  <button key={String(on)} type="button" disabled={phase !== "idle"}
+                          className={boost === on ? "rz-live-go" : "pro-linkbtn"}
+                          style={{ padding: "6px 14px", fontSize: 13 }}
+                          onClick={() => { setBoost(on); try { localStorage.setItem("realz.v3boost", on ? "on" : "off"); } catch { /* */ } }}>
+                    {on ? "On (recommended)" : "Off"}
+                  </button>
+                ))}
+              </div>
+              <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
+                {phase === "live" && boost && boostGain !== null
+                  ? (boostGain < 1.04 ? "Your light is good — no boost needed right now."
+                                      : `Brightening your camera ×${boostGain.toFixed(2)} so V3 sees you clearly.`)
+                  : "V3 needs good light. In a dim room this brightens your camera before V3 sees it."}
+              </p>
             </>
           )}
 
@@ -498,6 +546,9 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           </div>
           {phase === "live" && loadTip && <p className="muted rz-load-tip">{loadTip}</p>}
           {phase !== "idle" && netTip && <p className="muted rz-load-tip">{netTip}</p>}
+          {phase === "live" && startTip && !loadTip && (
+            <p className="muted rz-load-tip">Tip: for the smoothest WhatsApp call, close apps you don't need — like ChatGPT, Chrome or other browsers.</p>
+          )}
           {/* Lip sync sits right under the result so customers needn't scroll (owner, 2026-12-01).
               Self-contained component: reuse it as-is for V1 later. */}
           {DIRECT && <LipSync model={model} live={phase === "live"} liveRef={liveRef} />}
