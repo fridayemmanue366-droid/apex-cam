@@ -48,7 +48,7 @@ const VIRTUAL_HINTS = ["youcam", "cyberlink", "realz", "apex", "obs", "unity", "
   "xsplit", "snap camera", "droidcam", "iriun", "ivcam", "broadcast", "e2esoft", "vcam", "infrared", "ir camera"];
 
 /** The real webcam, opened the shared (Media Foundation) way — never a virtual camera. */
-async function openRealWebcam(): Promise<MediaStream> {
+async function openRealWebcam(w = 640, h = 360): Promise<MediaStream> {
   const md = navigator.mediaDevices;
   let devices = (await md.enumerateDevices()).filter((d) => d.kind === "videoinput");
   if (devices.every((d) => !d.label)) {                 // labels appear after the first permission
@@ -61,13 +61,17 @@ async function openRealWebcam(): Promise<MediaStream> {
   return md.getUserMedia({
     // 640x360 — what WhatsApp sends anyway: less webcam decode, less WebRTC encode,
     // a smaller upload, so a lighter laptop AND a quicker AI round trip.
-    video: { deviceId: { exact: real.deviceId }, width: { ideal: 640 }, height: { ideal: 360 },
+    video: { deviceId: { exact: real.deviceId }, width: { ideal: w }, height: { ideal: h },
              frameRate: { ideal: FPS, max: 24 } },
     audio: false,
   });
 }
 
 type Model = "v2" | "v3";
+type V2Res = "auto" | "720p" | "540p";
+type V3Res = "auto" | "720p" | "540p" | "480p";
+// V3 video sizes (16:9; 848 keeps the width a multiple of 16 for the video encoder).
+const V3_SIZES = { "720p": { w: 1280, h: 720 }, "540p": { w: 960, h: 540 }, "480p": { w: 848, h: 480 } } as const;
 type Phase = "idle" | "starting" | "live" | "stopping";
 
 const INFO: Record<Model, { title: string; lines: string[] }> = {
@@ -141,10 +145,6 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const [loadTip, setLoadTip] = useState<string | null>(null);   // PC busy / low memory hint while live
   // Weak-internet handling (owner, 2026-12-02): message + automatic reconnect.
   const [netTip, setNetTip] = useState<string | null>(null);
-  const goLiveRef = useRef<((auto?: boolean) => Promise<void>) | null>(null);
-  const retryRef = useRef(0);                                     // auto-reconnects used this run
-  const retryTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelRetry = () => { if (retryTimer.current) { clearTimeout(retryTimer.current); retryTimer.current = null; } };
   const [err, setErr] = useState<string | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const picker = useRef<PickerHandle>(null);
@@ -152,17 +152,18 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const stopRef = useRef<(() => Promise<void>) | null>(null);
   // Live sources for Auto lip-sync: the real webcam and the AI output element.
   const liveRef = useRef<{ cam: MediaStreamTrack | null; out: HTMLVideoElement | null }>({ cam: null, out: null });
-  // V2 picture quality (owner, 2026-12-01): 720p sharper (default) / 540p lighter.
-  const [v2Res, setV2Res] = useState<"720p" | "540p">(() => {
-    try {
-      const saved = localStorage.getItem("realz.v2res");
-      if (saved === "540p" || saved === "720p") return saved;
-    } catch { /* storage unavailable */ }
-    return WEAK_PC ? "540p" : "720p";
+  // Picture quality (owner, 2026-12-02): Auto (default) or a fixed size the customer
+  // picks. V2 accepts only 540p/720p (its service refuses 480p — tested).
+  const [v2Res, setV2Res] = useState<V2Res>(() => {
+    try { const s = localStorage.getItem("realz.v2res.auto"); if (s === "auto" || s === "720p" || s === "540p") return s; } catch { /* */ }
+    return "auto";
+  });
+  const [v3Res, setV3Res] = useState<V3Res>(() => {
+    try { const s = localStorage.getItem("realz.v3res"); if (s === "auto" || s === "720p" || s === "540p" || s === "480p") return s; } catch { /* */ }
+    return "auto";
   });
 
-  useEffect(() => { setRefUrl(loadRef(model)); setErr(null); cancelRetry(); setNetTip(null); }, [model]);
-  useEffect(() => () => cancelRetry(), []);
+  useEffect(() => { setRefUrl(loadRef(model)); setErr(null); setNetTip(null); }, [model]);
   // DIRECT mode: make sure the engine's background camera (+ face detection) is off
   // while on V2/V3 — they use the webcam directly, and the engine loop cost 50-60% CPU.
   useEffect(() => { if (DIRECT) fetch(`${ENGINE}/pipeline/stop`, { method: "POST" }).catch(() => undefined); }, []);
@@ -182,23 +183,29 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
 
   const minutesLeft = rate && rate > 0 ? (account.credit_seconds ?? 0) / rate / 60 : null;
 
-  const goLive = async (auto = false) => {
+  const goLive = async () => {
     if (!refUrl) { setErr("Add a reference photo first."); return; }
     if ((account.credit_seconds ?? 0) <= 0) { setErr("No credit — buy credit first, then GO LIVE."); return; }
-    cancelRetry();
-    if (!auto) { retryRef.current = 0; setNetTip(null); }
+    setNetTip(null);
     setErr(null); setPhase("starting"); setElapsed(0);
-    setStatus(auto ? `Reconnecting… (${retryRef.current}/3)` : "Starting your camera…");
+    setStatus("Starting your camera…");
     // Weak internet? Use lighter settings so the AI video keeps moving. Chromium's
     // own network estimate (no test download, no data used).
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const conn = (navigator as any).connection as { downlink?: number; rtt?: number; effectiveType?: string } | undefined;
     const weakNet = !!conn && (((conn.downlink ?? 0) > 0 && (conn.downlink ?? 0) < 1.5) || (conn.rtt ?? 0) > 600 ||
                                conn.effectiveType === "2g" || conn.effectiveType === "slow-2g");
-    const WEAK_MSG = model === "v2"
-      ? "Your internet looks weak, so V2 is using the lighter 540p to keep your video moving."
-      : "Your internet looks weak, so Realz Two is sending a lighter video to keep it moving.";
-    if (weakNet) setNetTip(WEAK_MSG);
+    const strongNet = !!conn && (conn.downlink ?? 0) >= 5 && (conn.rtt ?? 999) <= 200;
+    const strongPc = (navigator.hardwareConcurrency || 4) >= 8;
+    // Auto picks: V2 720p, or 540p on weak internet. V3 540p normally, 480p on weak
+    // internet or a weak PC, 720p only with strong internet AND a strong PC.
+    const v2Eff: "720p" | "540p" = v2Res === "auto" ? (weakNet ? "540p" : "720p") : v2Res;
+    const v3Eff: "720p" | "540p" | "480p" = v3Res === "auto"
+      ? (weakNet || WEAK_PC ? "480p" : strongNet && strongPc ? "720p" : "540p") : v3Res;
+    const v3Size = V3_SIZES[v3Eff];
+    const lighter = model === "v2" ? (v2Res === "auto" && v2Eff === "540p") : (v3Res === "auto" && v3Eff === "480p");
+    const WEAK_MSG = `Your internet looks weak, so Auto is using the lighter ${model === "v2" ? v2Eff : v3Eff} to keep your video moving.`;
+    if (lighter) setNetTip(WEAK_MSG);
     const cleanups: Array<() => void | Promise<void>> = [];
     let session: RzSession | null = null;
     let stopped = false;
@@ -223,7 +230,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         // The Cloud section pre-opens the webcam in the engine for V1 (old exclusive
         // DirectShow way) — release it first or Windows would refuse us the camera.
         await fetch(`${ENGINE}/pipeline/stop`, { method: "POST" }).catch(() => undefined);
-        const cam = await openRealWebcam();
+        const cam = await openRealWebcam(model === "v3" && v3Eff === "720p" ? 1280 : 640, model === "v3" && v3Eff === "720p" ? 720 : 360);
         camTrack = cam.getVideoTracks()[0];
         liveRef.current.cam = camTrack;
         cleanups.push(() => { liveRef.current = { cam: null, out: null }; });
@@ -272,7 +279,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
 
       // 3) Server: one-session credential (keys stay on the server), meter starts now.
       setStatus("Connecting to " + INFO[model].title + "…");
-      session = await cloud.rzStart(model, await dataUrlToBlob(refUrl), model === "v2" ? (weakNet ? "540p" : v2Res) : undefined);
+      session = await cloud.rzStart(model, await dataUrlToBlob(refUrl), model === "v2" ? v2Eff : undefined);
       const sid = session.session_id;
       // Heartbeat + frame pump run in a worker: a minimized/covered window throttles
       // page timers to once a minute (see rzLive.worker.ts), a worker isn't.
@@ -293,7 +300,8 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       let v: HTMLVideoElement;
       try {
         v = model === "v3"
-          ? await startXmax(session, camTrack, refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus, weakNet ? 15 : FPS)
+          ? await startXmax(session, camTrack, refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus,
+                            weakNet ? 15 : FPS, v3Size.w, v3Size.h)
           : await startVidu(session, camTrack, mount, cleanups, setStatus);
       } catch (e) {
         console.warn(`Realz Two ${model} provider error:`, e);   // raw detail for support, not the customer
@@ -369,53 +377,32 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           pcBusy = d.busy;
           worker.postMessage({ type: "fps", fps: d.busy ? CAM_FPS_BUSY : CAM_FPS });
           setLoadTip(d.busy
-            ? "Your PC is very busy, so Realz Two switched to a lighter camera to keep your call smooth. Closing other apps (like Chrome) helps."
-            : d.lowMem ? "Your PC is low on memory. Closing other apps (like Chrome) makes the call smoother." : null);
+            ? "Your PC is very busy, so Realz Two switched to a lighter camera to keep your call smooth. Close other apps you don't need (like ChatGPT, Chrome or other browsers) for the smoothest call."
+            : d.lowMem ? "Your PC is low on memory. Close other apps you don't need (like ChatGPT, Chrome or other browsers) for a smoother call." : null);
         });
         if (off) cleanups.push(off);
       }
-      // Weak-internet watchdog: only when the worker pump counts real AI frames.
-      // Frozen ~4 s -> tell the customer (WhatsApp keeps showing the last picture);
-      // frozen ~15 s -> reconnect by itself, up to 3 times.
+      // Weak-internet watchdog: only tells the customer — it never restarts the
+      // session (an automatic restart looped on weak internet and used up credit;
+      // owner, 2026-12-02). The AI video recovers by itself when the internet does,
+      // and WhatsApp keeps showing the last picture meanwhile.
       if (pumping) {
         const wd = setInterval(() => {
           if (stopped || !lastFrameAt) return;
           const gap = performance.now() - lastFrameAt;
-          if (gap < 4000) { setNetTip(weakNet ? WEAK_MSG : null); return; }
+          if (gap < 4000) { setNetTip(lighter ? WEAK_MSG : null); return; }
           setNetTip(navigator.onLine
-            ? "Your internet is weak — the AI video paused. Realz Two will reconnect by itself."
-            : "No internet — Realz Two will reconnect when it's back.");
-          if (gap < 15000) return;
-          clearInterval(wd);
-          if (retryRef.current >= 3) {
-            setErr("Your internet is too weak for live AI video right now. Move closer to your Wi-Fi or use stronger data, then press GO LIVE.");
-            void stop();
-            return;
-          }
-          retryRef.current += 1;
-          void stop().then(() => {
-            setStatus(`Reconnecting… (${retryRef.current}/3)`);
-            retryTimer.current = setTimeout(() => void goLiveRef.current?.(true), 1500);
-          });
+            ? "Your internet is weak right now — the AI video paused and will continue when your connection improves."
+            : "No internet — the AI video will continue when your connection is back.");
         }, 1000);
         cleanups.push(() => clearInterval(wd));
       }
       setPhase("live"); setStatus("");
     } catch (e) {
-      // A reconnect that fails because the internet is still down tries again.
-      if (auto && retryRef.current < 3) {
-        await stop();
-        retryRef.current += 1;
-        setStatus(`Reconnecting… (${retryRef.current}/3)`);
-        setNetTip("Waiting for your internet to come back…");
-        retryTimer.current = setTimeout(() => void goLiveRef.current?.(true), 5000);
-        return;
-      }
       setErr(e instanceof Error ? e.message : "Couldn't go live — please try again.");
       await stop();
     }
   };
-  goLiveRef.current = goLive;
 
   const info = INFO[model];
   return (
@@ -444,18 +431,18 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           {model === "v2" && (
             <div style={{ marginTop: 16 }}>
               <div className="rz-live-label">Picture quality</div>
-              <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-                {(["720p", "540p"] as const).map((r) => (
+              <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+                {(["auto", "720p", "540p"] as const).map((r) => (
                   <button key={r} type="button" disabled={phase !== "idle"}
                           className={v2Res === r ? "rz-live-go" : "pro-linkbtn"}
                           style={{ padding: "6px 14px", fontSize: 13 }}
-                          onClick={() => { setV2Res(r); try { localStorage.setItem("realz.v2res", r); } catch { /* */ } }}>
-                    {r === "720p" ? "720p (sharper)" : "540p (lighter)"}
+                          onClick={() => { setV2Res(r); try { localStorage.setItem("realz.v2res.auto", r); } catch { /* */ } }}>
+                    {r === "auto" ? "Auto (recommended)" : r === "720p" ? "720p (sharper)" : "540p (lighter)"}
                   </button>
                 ))}
               </div>
               <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
-                Choose before GO LIVE. 540p runs smoother on slower laptops; same price.
+                Auto uses 720p, or 540p when your internet is weak. Choose before GO LIVE; same price.
               </p>
             </div>
           )}
@@ -465,17 +452,31 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
               <div className="rz-live-label" style={{ marginTop: 18 }}>Instruction (optional)</div>
               <input className="rz-live-input" value={prompt} disabled={phase !== "idle"}
                      onChange={(e) => setPrompt(e.target.value)} placeholder={DEFAULT_PROMPT} />
+              <div className="rz-live-label" style={{ marginTop: 18 }}>Picture quality</div>
+              <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+                {(["auto", "720p", "540p", "480p"] as const).map((r) => (
+                  <button key={r} type="button" disabled={phase !== "idle"}
+                          className={v3Res === r ? "rz-live-go" : "pro-linkbtn"}
+                          style={{ padding: "6px 14px", fontSize: 13 }}
+                          onClick={() => { setV3Res(r); try { localStorage.setItem("realz.v3res", r); } catch { /* */ } }}>
+                    {r === "auto" ? "Auto (recommended)" : r === "720p" ? "720p (sharpest)" : r === "540p" ? "540p" : "480p (lightest)"}
+                  </button>
+                ))}
+              </div>
+              <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
+                Auto picks 480p, 540p or 720p for your internet and PC. 720p needs strong internet and a strong PC. Same price.
+              </p>
             </>
           )}
 
           <div style={{ marginTop: 22 }}>
             {phase === "idle" || phase === "starting" ? (
-              <button type="button" className="rz-live-go" disabled={phase === "starting"} onClick={() => void goLive(false)}>
+              <button type="button" className="rz-live-go" disabled={phase === "starting"} onClick={() => void goLive()}>
                 {phase === "starting" ? (status || "Starting…") : "✦ GO LIVE"}
               </button>
             ) : (
               <button type="button" className="rz-live-stop" disabled={phase === "stopping"}
-                      onClick={() => { cancelRetry(); retryRef.current = 3; setNetTip(null); void stopRef.current?.(); }}>
+                      onClick={() => { setNetTip(null); void stopRef.current?.(); }}>
                 {phase === "stopping" ? "Stopping…" : "■ Stop"}
               </button>
             )}
@@ -510,7 +511,8 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
 // V3 — Xmax X2.1 via @xmaxai/web-sdk (temporary key from our server).
 async function startXmax(session: RzSession, camTrack: MediaStreamTrack, refUrl: string, prompt: string,
                          mount: HTMLElement, cleanups: Array<() => void | Promise<void>>,
-                         setStatus: (s: string) => void, fps: number = FPS): Promise<HTMLVideoElement> {
+                         setStatus: (s: string) => void, fps: number = FPS,
+                         w: number = OUT_W, h: number = OUT_H): Promise<HTMLVideoElement> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const X: any = await import("@xmaxai/web-sdk");
   const client = new X.XmaxClient(new X.XmaxConfiguration({
@@ -523,7 +525,7 @@ async function startXmax(session: RzSession, camTrack: MediaStreamTrack, refUrl:
     data: await dataUrlToBlob(refUrl), fileName: "reference.jpg", contentType: "image/jpeg",
   });
   const localStream = await realtime.createExternalVideoStream({
-    videoTrack: camTrack, videoFormat: new X.RealtimeVideoFormat({ width: OUT_W, height: OUT_H, fps }),
+    videoTrack: camTrack, videoFormat: new X.RealtimeVideoFormat({ width: w, height: h, fps }),
   });
   // The SDK only enters "generating" once its own view is mounted on screen.
   const view = new X.XmaxRealtimeVideoView();

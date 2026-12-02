@@ -180,10 +180,17 @@
     },
     {
       "c": "cloud",
-      "q": "What is V2 picture quality (720p / 540p)?",
-      "k": "720p 540p quality sharper lighter v2",
-      "a": "<p>On the V2 page, choose before GO LIVE: <b>720p</b> is sharper (default); <b>540p</b> is lighter and smoother on slower laptops. Same price.</p>",
+      "q": "What is V2 picture quality (Auto / 720p / 540p)?",
+      "k": "720p 540p quality sharper lighter v2 auto resolution",
+      "a": "<p>On the V2 page, choose before GO LIVE:</p><ul><li><b>Auto (recommended)</b> — 720p normally, and the lighter 540p when your internet is weak.</li><li><b>720p</b> — sharper.</li><li><b>540p</b> — lighter and smoother on slower laptops and weak internet.</li></ul><p>Same price for all. (V2's lowest size is 540p.)</p>",
       "why": "540p has fewer pixels to send and decode, so it needs less internet and less computer power — that’s why it is smoother on slower laptops and weak networks."
+    },
+    {
+      "c": "cloud",
+      "q": "What is V3 picture quality (Auto / 720p / 540p / 480p)?",
+      "k": "v3 quality 720p 540p 480p auto resolution sharper lighter lightest",
+      "a": "<p>On the V3 page, choose before GO LIVE:</p><ul><li><b>Auto (recommended)</b> — picks for you: <b>480p</b> on weak internet or a slower PC, <b>540p</b> normally, and <b>720p</b> with strong internet and a strong PC.</li><li><b>720p</b> — sharpest; needs strong internet and a strong PC.</li><li><b>540p</b> — balanced.</li><li><b>480p</b> — lightest, for weak internet or slow laptops.</li></ul><p>Same price for all.</p>",
+      "why": "A bigger picture looks sharper but needs more internet and more computer power. Auto matches the size to what your connection and PC can handle, so the video keeps moving."
     },
     {
       "c": "cloud",
@@ -247,15 +254,15 @@
       "c": "fix",
       "q": "WhatsApp or my laptop is lagging or freezing",
       "k": "lag slow hang freeze freezing laptop whatsapp not responding",
-      "a": "<ol><li>Close apps you don’t need — especially browsers with many tabs and other heavy apps. Low memory is the most common cause.</li><li>On V2, choose <b>540p</b> before GO LIVE.</li><li>Use the latest Realz Two version — it sends a lighter picture and automatically eases off when your PC is overloaded (you’ll see a tip).</li><li>Use Wi-Fi or a strong connection.</li></ol>",
+      "a": "<ol><li><b>Close apps you don't need</b> — especially ChatGPT, Copilot, Chrome or other browsers, and anything running near the clock. On a typical laptop this alone can take the processor from over 90% to under 10%.</li><li>Keep picture quality on <b>Auto</b>, or choose a lighter size (V2 540p, V3 480p).</li><li>Use the latest Realz Two version — it sends a lighter picture to WhatsApp and eases off automatically when your PC is overloaded (you'll see a tip).</li><li>Use Wi-Fi or a strong connection.</li></ol>",
       "why": "A video call, the AI video and Realz Two all share your computer’s memory and processor. When memory runs out, Windows slows everything down — closing other apps gives them room."
     },
     {
       "c": "fix",
       "q": "My internet is weak or keeps dropping",
       "k": "weak internet network poor connection reconnect drop data signal",
-      "a": "<p>Realz Two handles weak internet for you:</p><ul><li>At GO LIVE it checks your connection. If it is weak, V2 uses the lighter 540p and V3 sends a lighter video.</li><li>If your AI video freezes, you see a message and WhatsApp keeps showing your last picture.</li><li>If it stays frozen for about 15 seconds, Realz Two <b>reconnects by itself</b> (up to 3 times). Pressing Stop or GO LIVE always takes control back.</li></ul><p>Live AI video needs roughly 1.5–2 Mbps both ways — Wi-Fi or strong 4G works best.</p>",
-      "why": "Live AI video is made in the cloud, so the video has to travel both ways. A lighter picture needs less internet, and reconnecting starts a fresh, clean connection."
+      "a": "<p>Realz Two helps on weak internet:</p><ul><li>With <b>Auto</b> quality, it uses a lighter picture when your connection is weak (V2 540p, V3 480p).</li><li>If your AI video pauses, you see a message and WhatsApp keeps showing your last picture. The video continues by itself when your connection improves — your session isn't restarted.</li><li>If it stays frozen for a long time, press <b>Stop</b> and then <b>GO LIVE</b> once your internet is better.</li></ul><p>Live AI video needs roughly 1.5–2 Mbps both ways — Wi-Fi or strong 4G works best.</p>",
+      "why": "Live AI video is made in the cloud, so it has to travel both ways. A lighter picture needs less internet, and waiting for the connection to recover is better than restarting, which takes longer and uses more credit."
     },
     {
       "c": "fix",
