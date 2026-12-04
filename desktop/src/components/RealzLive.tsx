@@ -1,4 +1,3 @@
-import { createPortal } from "react-dom";
 import { useEffect, useRef, useState } from "react";
 import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
 import frontendVersionTxt from "../../public/frontend-version.txt?raw";
@@ -167,7 +166,6 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   // in front), our own preview is paused and the camera gets 12 pictures/s — the laptop
   // only lagged when the AI video AND the call ran together.
   const [callMode, setCallMode] = useState(false);
-  const [midEl, setMidEl] = useState<HTMLDivElement | null>(null);   // top-middle slot for the lip-sync button
   // Performance report: what the live session is doing, for the report the customer sends.
   const liveInfo = useRef<Record<string, unknown>>({});
   const [perf, setPerf] = useState<"idle" | "measuring" | "sent" | "failed">("idle");
@@ -619,8 +617,6 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           <h2>{info.title}</h2>
           {info.lines.map((l) => <p key={l} className="rz-live-line">{l}</p>)}
         </div>
-        {/* Lip sync button sits here, top middle (owner, 2026-12-04); its slider stays under the preview. */}
-        {DIRECT && <div className="rz-head-mid" ref={setMidEl} />}
         <div className="rz-live-meter">
           {usdPerSec != null && <div><span>${usdPerSec.toFixed(4)}</span> / second</div>}
           {minutesLeft != null && <div className="muted">≈ {minutesLeft.toFixed(1)} min on your balance</div>}
@@ -736,7 +732,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           })()}
           {/* Lip sync sits right under the result so customers needn't scroll (owner, 2026-12-01).
               Self-contained component: reuse it as-is for V1 later. */}
-          {DIRECT && <LipSync model={model} live={phase === "live"} liveRef={liveRef} headSlot={midEl} />}
+          {DIRECT && <LipSync model={model} live={phase === "live"} liveRef={liveRef} />}
           {phase !== "idle" && (
             <p className="muted rz-footnote">
               {phase === "live" && (
@@ -934,8 +930,7 @@ async function measureVideoDelay(cam: MediaStreamTrack, out: HTMLVideoElement): 
   return best > 0.25 ? { ms: bestLag * STEP, conf: best } : null;
 }
 
-function LipSync({ model, live, liveRef, headSlot }: {
-  headSlot?: HTMLElement | null;
+function LipSync({ model, live, liveRef }: {
   model: Model;
   live: boolean;
   liveRef: React.MutableRefObject<{ cam: MediaStreamTrack | null; out: HTMLVideoElement | null }>;
@@ -1036,7 +1031,6 @@ function LipSync({ model, live, liveRef, headSlot }: {
 
   return (
     <div className="rz-sync">
-      {headSlot ? createPortal(<div className="rz-sync rz-sync-top">
       <div className="rz-sync-head">
         <div>
           <div className="rz-live-label" style={{ margin: 0 }}>Lip sync — voice matches your video</div>
@@ -1059,30 +1053,6 @@ function LipSync({ model, live, liveRef, headSlot }: {
           </button>
         )}
       </div>
-      </div>, headSlot) : (
-      <div className="rz-sync-head">
-        <div>
-          <div className="rz-live-label" style={{ margin: 0 }}>Lip sync — voice matches your video</div>
-          <p className="muted" style={{ margin: "4px 0 0" }}>
-            {on ? <>Nothing else to click here. In WhatsApp/Zoom, set the <b>microphone</b> to <b>“CABLE Output (VB-Audio Virtual Cable)”</b>.</>
-                : "Sends your voice through Realz Two, slightly delayed so it arrives together with your AI video."}
-          </p>
-        </div>
-        {on ? (
-          <div style={{ textAlign: "right" }}>
-            <div className="rz-sync-on">✓ Lip sync is ON</div>
-            <button type="button" className="pro-linkbtn" disabled={busy} onClick={toggle}
-                    style={{ fontSize: 12.5, marginTop: 4 }}>
-              {busy ? "…" : "Turn off"}
-            </button>
-          </div>
-        ) : (
-          <button type="button" className="rz-live-go" disabled={busy} onClick={toggle} style={{ minWidth: 150 }}>
-            {busy ? "…" : "Send my voice in sync"}
-          </button>
-        )}
-      </div>
-      )}
       <label className="rz-sync-slider">
         <span>Voice delay: <b>{(delay / 1000).toFixed(2)} s</b></span>
         <input type="range" min={0} max={3000} step={50} value={delay}
