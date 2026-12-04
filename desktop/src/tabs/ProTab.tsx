@@ -84,16 +84,6 @@ const PERSONA_GALLERY = [
   { name: "woman_casual", label: "Woman (casual)" },
 ];
 
-// Real, working presets — a live pitch shift on the same local engine the
-// Voice tab uses (no cloud call, no missing model, works on any machine).
-// Labeled by what the tech actually does, not a specific cloned identity.
-const VOICES = [
-  { name: "Slightly Deeper", semitones: -2 },
-  { name: "Deeper", semitones: -5 },
-  { name: "Slightly Higher", semitones: 2 },
-  { name: "Higher", semitones: 5 },
-];
-
 // Click-to-fill examples — proof the prompt box isn't a fixed menu, shown as
 // real instructions rather than described in prose.
 const IMAGE_PRESETS = [
@@ -153,7 +143,6 @@ export function ProTab({ onExit }: { onExit: () => void }) {
     fetch("http://127.0.0.1:8790/health").then((r) => r.json())
       .then((h) => setEngineVersion(String(h.update ?? "?"))).catch(() => setEngineVersion("?"));
   }, []);
-  const [voice, setVoice] = useState<number>(0);
   const [pricing, setPricing] = useState<{ usd_per_minute: number; charge_currency: string; charge_per_minute: number } | null>(null);
   const [imgPricing, setImgPricing] = useState<{ credits: number; currency: string; usd: number; charge: number } | null>(null);
   // Live per-second sell rate for every metered mode, straight from the cloud
@@ -220,7 +209,6 @@ export function ProTab({ onExit }: { onExit: () => void }) {
     cloud.imagePricing().then(setImgPricing).catch(() => undefined);
     cloud.studioPricing().then(setRates).catch(() => undefined);
     cloud.packages().then(setPkgs).catch(() => undefined);
-    api.getVoiceParams().then((p) => setVoice(p.pitch)).catch(() => undefined);
   }, []);
 
 
@@ -293,7 +281,6 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   // live's rate — so this comes straight from the server, never computed
   // client-side.
   const restylePerSec = rates ? rates.restyle_usd_per_sec : perSec * (2 / 3);
-  const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
   // GO LIVE / Stop — server mints credentials for whichever provider is active
   // (fal today; Decart stays one env flip away) and this PC uses them directly.
@@ -325,6 +312,11 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   const changeAiCamera = (index: number) => {
     setAiCam(index);
     setAiCameraIndex(index);   // takes effect on the next GO LIVE
+    const name = aiCameras.find((c) => c.index === index)?.name;
+    try {
+      if (index >= 0 && name) localStorage.setItem("realz.camName", name);
+      else localStorage.removeItem("realz.camName");
+    } catch { /* */ }
   };
 
   const save = async (enabled: boolean, p = prompt) => {
@@ -387,26 +379,6 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   };
   const uploadRef = (f: File | undefined) => {
     if (f) api.uploadProReference(f).then(setPro).catch(() => undefined);
-  };
-  // Voice is free and local — it must NOT require GO LIVE (which spends paid
-  // Lucy video credits). Its own on/off starts the same audio pipeline the
-  // Audio tab uses, independent of the video session and its billing.
-  const [voiceOn, setVoiceOn] = useState(false);
-  useEffect(() => {
-    api.audioStatus().then((s) => setVoiceOn(s.running)).catch(() => undefined);
-  }, []);
-  const toggleVoice = () => {
-    (voiceOn ? api.audioStop() : api.audioStart(null, null))
-      .then((s) => setVoiceOn(s.running))
-      .catch(() => undefined);
-  };
-  // Real local pitch shift (same engine + endpoint the Voice tab uses under
-  // the hood) — not the old fake cloud picker, which never worked.
-  const pickVoice = (semitones: number) => {
-    setVoice(semitones);
-    api.getVoiceParams()
-      .then((p) => api.setVoiceParams({ ...p, enabled: true, pitch: semitones }))
-      .catch(() => undefined);
   };
 
   const [buyErr, setBuyErr] = useState<string | null>(null);
@@ -484,9 +456,6 @@ export function ProTab({ onExit }: { onExit: () => void }) {
     );
   }
 
-  const liveBadge = pro.enabled
-    ? <span className="pro-pill live">● LIVE</span>
-    : <span className="pro-pill">Not live</span>;
   const model = MODELS.find((m) => m.id === modelId) ?? MODELS[0];
   // V1 (Lucy on fal) retires on the server's v1_end_date (fal removes Lucy
   // 2026-12-27): the card says when, then greys out and the page moves to V2.
@@ -520,10 +489,19 @@ export function ProTab({ onExit }: { onExit: () => void }) {
         <RealzLogoMark size={28} />
         <div className="rz-bar-title">Realz Two Server</div>
         <div className="pro-hero-right">
+          <label className="rz-bar-cam" title="The webcam Realz Two uses (all engines). Virtual cameras are skipped.">
+            <span aria-hidden>📷</span>
+            <select value={aiCam} onChange={(e) => changeAiCamera(Number(e.target.value))}>
+              <option value={-1}>{autoName ? `Auto · ${autoName}` : "Auto camera"}</option>
+              {aiCameras.filter((c) => !c.virtual).map((c) => (
+                <option key={c.index} value={c.index}>{c.name}</option>
+              ))}
+            </select>
+          </label>
           <NetSignal />
           <button type="button" className="rz-bar-balance" onClick={() => setModelId("credits")}
-                  title="Your balance — click to add credit">
-            ◈ {clock(secsLeft)} <span>left</span>{pro.enabled && pro.live ? " ⏱" : ""}
+                  title="Your balance — works on every engine; each page shows how many minutes it gives. Click to add credit.">
+            ◈ ${(secsLeft * perSec).toFixed(2)} <span>balance</span>
           </button>
           {account.licensed ? (
             <span className="rz-bar-chip ok" title="Your Realz Two output has no watermark">✓ No watermark</span>
@@ -609,6 +587,9 @@ export function ProTab({ onExit }: { onExit: () => void }) {
                        usdPerSec={model.id === "rz-v2" ? rates?.rz_v2_usd_per_sec : rates?.rz_v3_usd_per_sec}
                        rate={model.id === "rz-v2" ? rates?.rz_v2_rate : rates?.rz_v3_rate}
                        v1Available={!rates?.v1_retired} />
+          ) : model.id === "lucy-realtime" ? (
+            <V1Page pro={pro} account={account} save={save} refFile={refFile} uploadRef={uploadRef}
+                    perSec={perSec} secsLeft={secsLeft} v1Ends={v1Ends} />
           ) : (
             <>
               {/* Model header: name, status, price, and its own sub-tabs. */}
@@ -620,13 +601,6 @@ export function ProTab({ onExit }: { onExit: () => void }) {
                     <p className="pro-muted">{engineTag(model)}</p>
                   </div>
                 </div>
-                {model.id === "lucy-realtime" && (
-                  <div className="rz-v1-meta">
-                    <span title="Charged per second while live">${(perSec * 60).toFixed(2)}/min</span>
-                    <span>{v1Ends ? `Available until ${v1Ends}` : "Available now"}</span>
-                    <span className="rz-v1-warn" title="V1 is being worked on">⚠ Under maintenance — it may not connect right now</span>
-                  </div>
-                )}
                 {model.id === "lucy-image" && (
                   <span className="pro-pill" title="Charged once per successful generation">
                     {imageCredits} / image
@@ -651,23 +625,6 @@ export function ProTab({ onExit }: { onExit: () => void }) {
                 ))}
               </div>
 
-              {model.id === "lucy-realtime" && (
-                <>
-                  {sub === "playground" && (
-                    <LucyRealtimePlayground
-                      pro={pro} liveBadge={liveBadge} account={account}
-                      prompt={prompt} setPrompt={setPrompt} save={save}
-                      refFile={refFile} uploadRef={uploadRef}
-                      voice={voice} pickVoice={pickVoice}
-                      voiceOn={voiceOn} toggleVoice={toggleVoice}
-                      aiCameras={aiCameras} aiCam={aiCam} autoName={autoName}
-                      changeAiCamera={changeAiCamera}
-                    />
-                  )}
-                  {sub === "about" && <LucyRealtimeAbout perSec={perSec} />}
-                  {sub === "privacy" && <LucyRealtimePrivacy />}
-                </>
-              )}
               {model.id === "lucy-image" && (
                 <>
                   {sub === "playground" && (
@@ -709,27 +666,18 @@ export function ProTab({ onExit }: { onExit: () => void }) {
 // --- Playground: reference photo, prompt, and live controls together — the
 // full control for THIS model, not split across separate pages and not shared
 // with any other model. -------------------------------------------------
-function LucyRealtimePlayground(props: {
+function V1Page(props: {
   pro: ProStatus;
-  liveBadge: JSX.Element;
   account: Account;
-  prompt: string;
-  setPrompt: (p: string) => void;
   save: (enabled: boolean, p?: string) => void;
   refFile: React.RefObject<PickerHandle>;
   uploadRef: (f: File | undefined) => void;
-  voice: number;
-  pickVoice: (semitones: number) => void;
-  voiceOn: boolean;
-  toggleVoice: () => void;
-  aiCameras: CameraInfo[];
-  aiCam: number;
-  autoName: string | undefined;
-  changeAiCamera: (i: number) => void;
+  perSec: number;
+  secsLeft: number;
+  v1Ends: string | null | undefined;
 }) {
-  const { pro, liveBadge, account, prompt, setPrompt, save, refFile, uploadRef,
-          voice, pickVoice, voiceOn, toggleVoice,
-          aiCameras, aiCam, autoName, changeAiCamera } = props;
+  const { pro, account, save, refFile, uploadRef, perSec, secsLeft, v1Ends } = props;
+  const [more, setMore] = useState<"" | "about" | "privacy">("");
   const [personaErr, setPersonaErr] = useState<string | null>(null);
   const pickPersona = async (name: string) => {
     setPersonaErr(null);
@@ -737,115 +685,97 @@ function LucyRealtimePlayground(props: {
       const blob = await fetch(`/persona-presets/${name}.jpg`).then((r) => r.blob());
       uploadRef(new File([blob], `${name}.jpg`, { type: "image/jpeg" }));
     } catch {
-      setPersonaErr("Could not load that preset — try again");
+      setPersonaErr("Could not load that sample — try again");
     }
   };
+  if (more) {
+    return (
+      <div className="rz-live">
+        <button type="button" className="pro-linkbtn" onClick={() => setMore("")}>← Back to V1</button>
+        {more === "about" ? <LucyRealtimeAbout perSec={perSec} /> : <LucyRealtimePrivacy />}
+      </div>
+    );
+  }
   return (
-    <>
-      <div className="pro-status">
-        {liveBadge}
-        {pro.enabled ? (
-          <button type="button" className="btn danger" onClick={() => save(false)}>■ Stop</button>
-        ) : (
-          <button type="button" className="pro-goldbtn"
-                  disabled={(account.credit_seconds ?? 0) <= 0}
-                  onClick={() => save(true)}>✦ GO LIVE</button>
-        )}
+    <div className="rz-live">
+      <div className="rz-live-head">
+        <div>
+          <h2>Realz Two V1</h2>
+          <p className="rz-live-line">Great quality — sharp and detailed.</p>
+          <p className="rz-live-line">Your whole camera becomes the person in your photo.</p>
+          <p className="rz-live-line rz-v1-warn">
+            ⚠ Under maintenance — it may not connect right now{v1Ends ? ` · available until ${v1Ends}` : ""}
+          </p>
+        </div>
+        <div className="rz-live-meter">
+          <div><span>${perSec.toFixed(4)}</span> / second</div>
+          <div className="muted">≈ {(secsLeft / 60).toFixed(1)} min on your balance</div>
+          {pro.enabled && <div className="rz-live-badge">● LIVE</div>}
+        </div>
       </div>
 
-      <div className="pro-card">
-        <h3>Preview — the real you vs your AI persona</h3>
-        <DualPreview />
-      </div>
-
-      <div className="pro-card">
-        <h3>Persona</h3>
-        <div className="pro-persona">
-          {pro.has_reference ? (
-            <img className="pro-face" src={`http://127.0.0.1:8790/pro/reference?t=${Date.now()}`}
-                 alt="" onClick={() => refFile.current?.click()} />
-          ) : (
-            <div className="pro-face empty" onClick={() => refFile.current?.click()}>
-              + Add<br />face
+      <div className="rz-live-grid">
+        <div className="rz-live-panel rz-steps">
+          {/* ① Who you become */}
+          <div className="rz-step">
+            <div className="rz-step-head"><span className="rz-step-n">1</span>Choose who you become</div>
+            <div className="rz-ref-row">
+              <div className="rz-live-ref rz-ref-small" onClick={() => refFile.current?.click()}>
+                {pro.has_reference
+                  ? <img src={`http://127.0.0.1:8790/pro/reference?t=${Date.now()}`} alt="" />
+                  : <span>＋ Photo</span>}
+              </div>
+              <div>
+                <button type="button" className="pro-linkbtn" onClick={() => refFile.current?.click()}>
+                  {pro.has_reference ? "Change photo" : "Choose a photo"}
+                </button>
+                <p className="muted rz-hint">A clear, front-facing photo works best.</p>
+              </div>
             </div>
-          )}
-          <div>
-            <p className="pro-muted">
-              The identity you become — a clear, front-facing photo works best. Optional: leave
-              it unset and drive the look with the prompt alone.
-            </p>
-            <button type="button" className="pro-chip" onClick={() => refFile.current?.click()}>
-              {pro.has_reference ? "Change face" : "Upload face"}
-            </button>
+            <SafeSharePicker ref={refFile} kind="image" onPick={uploadRef} />
+            <details className="rz-more">
+              <summary>Or try a sample face</summary>
+              <p className="muted rz-hint" style={{ marginTop: 6 }}>AI-made faces, not real people.</p>
+              <div className="row preset-row" style={{ marginTop: 6 }}>
+                {PERSONA_GALLERY.map((p) => (
+                  <button key={p.name} type="button" className="pro-chip" onClick={() => pickPersona(p.name)}>
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </details>
+            {personaErr && <p className="error">{personaErr}</p>}
           </div>
-          <SafeSharePicker ref={refFile} kind="image" onPick={uploadRef} />
-        </div>
-        <p className="pro-muted" style={{ marginTop: 10 }}>Or try one of these — every face here is
-          AI-generated, not a real person, so there's no likeness/rights question testing with them:</p>
-        <div className="row preset-row" style={{ marginTop: 6 }}>
-          {PERSONA_GALLERY.map((p) => (
-            <button key={p.name} type="button" className="pro-chip" onClick={() => pickPersona(p.name)}>
-              {p.label}
-            </button>
-          ))}
-        </div>
-        {personaErr && <p className="error">{personaErr}</p>}
-      </div>
 
-      <div className="pro-card">
-        <h3>Prompt (optional)</h3>
-        {/* Owner: no ready-made prompt buttons. Empty = the engine's own
-            "swap me with the person in the reference image" instruction. */}
-        <input className="pro-input" type="text" value={prompt}
-               placeholder="Swap me with this person"
-               onChange={(e) => setPrompt(e.target.value)} onBlur={() => save(pro.enabled)} />
-        <p className="pro-muted pro-note">
-          Leave it empty to simply swap you with the person in your reference photo. Changes
-          apply live while you're already GO LIVE.
-        </p>
-      </div>
+          {/* ② Go live */}
+          <div className="rz-step">
+            <div className="rz-step-head"><span className="rz-step-n">2</span>Go live</div>
+            {pro.enabled ? (
+              <button type="button" className="rz-live-stop rz-go-big" onClick={() => save(false)}>■ Stop</button>
+            ) : (
+              <button type="button" className="rz-live-go rz-go-big"
+                      disabled={(account.credit_seconds ?? 0) <= 0}
+                      onClick={() => save(true, "")}>✦ GO LIVE</button>
+            )}
+            <p className="muted rz-hint" style={{ marginTop: 10 }}>
+              Then pick <b>“Realz Two Cam”</b> as the camera in Zoom, Meet, OBS or TikTok Live.
+              {" "}You pay only while live — from GO LIVE until Stop.
+            </p>
+          </div>
+        </div>
 
-      <div className="pro-card">
-        <h3>Camera</h3>
-        <div className="pro-camrow" style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
-          <select value={aiCam} onChange={(e) => changeAiCamera(Number(e.target.value))}>
-            <option value={-1}>Auto{autoName ? ` — ${autoName}` : " — real webcam"}</option>
-            {aiCameras.map((c) => (
-              <option key={c.index} value={c.index}>
-                {c.name}{c.virtual ? " (virtual — not recommended)" : ""}
-              </option>
-            ))}
-          </select>
-          <span className="pro-muted" style={{ fontSize: 12 }}>
-            The real webcam Realz Two V1 reads — skips YouCam &amp; virtual cams. Applies on the next GO LIVE.
-          </span>
+        <div className="rz-live-right">
+          <div className="rz-live-panel">
+            <DualPreview />
+          </div>
+          <p className="muted rz-footnote">
+            <button type="button" className="pro-linkbtn" onClick={() => setMore("about")}>About V1</button>
+            {" · "}
+            <button type="button" className="pro-linkbtn" onClick={() => setMore("privacy")}>Privacy</button>
+          </p>
         </div>
       </div>
-
-      <div className="pro-card">
-        <h3>Voice</h3>
-        <p className="pro-muted">
-          Real-time pitch shift, applied live — runs locally on this machine (not the cloud), so
-          it works on any hardware with no extra setup. <strong>Free</strong> — independent of
-          GO LIVE and your cloud minutes; turn it on any time, with or without video running.
-        </p>
-        <div className="pro-status" style={{ marginBottom: 4 }}>
-          <span className={`pro-pill${voiceOn ? " live" : ""}`}>{voiceOn ? "● Voice on" : "Voice off"}</span>
-          <button type="button" className="pro-chip" onClick={toggleVoice}>
-            {voiceOn ? "Turn off" : "Turn on"}
-          </button>
-        </div>
-        <div className="row preset-row" style={{ marginTop: 10 }}>
-          <button type="button" className={`pro-chip${voice === 0 ? " on" : ""}`}
-                  onClick={() => pickVoice(0)}>Natural (off)</button>
-          {VOICES.map((v) => (
-            <button key={v.name} type="button"
-                    className={`pro-chip${voice === v.semitones ? " on" : ""}`}
-                    onClick={() => pickVoice(v.semitones)}>{v.name}</button>
-          ))}
-        </div>
-      </div>
-    </>
+    </div>
   );
 }
 

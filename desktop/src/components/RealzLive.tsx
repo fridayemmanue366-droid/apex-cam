@@ -62,7 +62,11 @@ async function openRealWebcam(w = 640, h = 360, fps = FPS): Promise<MediaStream>
     tmp.getTracks().forEach((t) => t.stop());
     devices = (await md.enumerateDevices()).filter((d) => d.kind === "videoinput");
   }
-  const real = devices.find((d) => !VIRTUAL_HINTS.some((h) => d.label.toLowerCase().includes(h)));
+  const isReal = (d: MediaDeviceInfo) => !VIRTUAL_HINTS.some((h) => d.label.toLowerCase().includes(h));
+  let want = "";
+  try { want = (localStorage.getItem("realz.camName") || "").toLowerCase(); } catch { /* */ }
+  const real = (want && devices.find((d) => isReal(d) && d.label.toLowerCase().includes(want)))
+    || devices.find(isReal);
   if (!real) throw new Error("No webcam found — please plug in or enable your camera.");
   return md.getUserMedia({
     // 640x360 — what WhatsApp sends anyway: less webcam decode, less WebRTC encode,
