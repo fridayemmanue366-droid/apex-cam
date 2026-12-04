@@ -1160,3 +1160,5 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 .rz-credits-packs { gap: 12px; }
 .rz-credits-prices { margin-top: 12px; padding: 10px 14px; }
 .rz-credits-balance { padding: 16px 20px; }
+.rz-head-mid { flex: 1; display: flex; justify-content: center; min-width: 0; }
+.rz-sync-top { margin: 0; max-width: 460px; width: 100%; }
