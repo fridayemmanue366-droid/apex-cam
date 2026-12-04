@@ -77,6 +77,7 @@ async function openRealWebcam(w = 640, h = 360, fps = FPS): Promise<MediaStream>
   });
 }
 
+const STOPPED = "__rz_stopped__";
 type Model = "v2" | "v3";
 type V2Res = "auto" | "720p" | "540p";
 type V3Res = "auto" | "720p" | "540p" | "480p";
@@ -136,8 +137,8 @@ function engineMessage(model: Model, e: unknown, v1Available: boolean): string {
   const alts = ["V3", "V2", "V1"].filter((x) => x !== me && (x !== "V1" || v1Available)).join(" or ");
   const t = raw.toLowerCase();
   return BUSY_HINTS.some((h) => t.includes(h))
-    ? `Realz Two ${me} is currently serving a high number of users. Please switch to ${alts}, or try ${me} again in a few minutes. Your credit is safe.`
-    : `Realz Two ${me} couldn't start right now. Please try again, or switch to ${alts}. Your credit is safe.`;
+    ? `Realz Two ${me} is currently serving a high number of users. Please switch to ${alts}, or try ${me} again in a few minutes. Only the few seconds it spent connecting were charged.`
+    : `Realz Two ${me} couldn't start right now. Please try again, or switch to ${alts}. Only the few seconds it spent connecting were charged.`;
 }
 
 export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1Available = true }: {
@@ -258,15 +259,33 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
     const cleanups: Array<() => void | Promise<void>> = [];
     let session: RzSession | null = null;
     let stopped = false;
+    let sessionClosed = false;
+    // Stop pressed / page left WHILE still connecting (2026-12-05 fix): anything the
+    // start-up registers AFTER that must be torn down at once, or the meter, the worker
+    // and the provider's video connection kept running in the background (balance kept
+    // dropping, the provider kept charging, the upload stayed busy -> 1000+ ms).
+    const pushCleanup = cleanups.push.bind(cleanups);
+    cleanups.push = (...fns: Array<() => void | Promise<void>>) => {
+      if (stopped) { for (const f of fns) { try { void Promise.resolve(f()).catch(() => undefined); } catch { /* */ } } return cleanups.length; }
+      return pushCleanup(...fns);
+    };
+    let onStop: () => void = () => undefined;
+    const stoppedP = new Promise<never>((_, rej) => { onStop = () => rej(new Error(STOPPED)); });
+    stoppedP.catch(() => undefined);
+    const teardown = async () => {
+      while (cleanups.length) { const c = cleanups.pop()!; try { await c(); } catch { /* keep tearing down */ } }
+      if (session && !sessionClosed) { sessionClosed = true; await cloud.liveStop(session.session_id).catch(() => undefined); }
+    };
+    const guard = async () => { if (stopped) { await teardown(); throw new Error(STOPPED); } };
     let pcBusy = false;                                   // set by the PC load guard (DIRECT)
     let away = false;                                     // call mode: Realz Two isn't in front
     let camPaused = false;                                // 2.3+: no app is using Realz Two Cam -> no pictures sent
     const stop = async () => {
-      if (stopped) return;
+      if (stopped) { await teardown(); return; }
       stopped = true;
+      onStop();
       setPhase("stopping");
-      for (const c of cleanups.reverse()) { try { await c(); } catch { /* keep tearing down */ } }
-      if (session) await cloud.liveStop(session.session_id).catch(() => undefined);
+      await teardown();
       if (!DIRECT) await fetch(`${ENGINE}/cloud-feed/stop`, { method: "POST" }).catch(() => undefined);
       refreshAccount();
       setPhase("idle"); setStatus("");
@@ -285,9 +304,10 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         // a 640x360 picture enlarged to 960x540 lost detail. V2 keeps the light 640x360.
         const cam = model === "v3" ? await openRealWebcam(v3Size.w, v3Size.h, sendFps) : await openRealWebcam(640, 360, sendFps);
         camTrack = cam.getVideoTracks()[0];
+        cleanups.push(() => cam.getTracks().forEach((t) => t.stop()));
+        await guard();
         liveRef.current.cam = camTrack;
         cleanups.push(() => { liveRef.current = { cam: null, out: null }; });
-        cleanups.push(() => cam.getTracks().forEach((t) => t.stop()));
       } else {
       // 1) Engine: camera + virtual camera on, Lucy/local swap off, bridge on.
       const r = await fetch(`${ENGINE}/cloud-feed/start`, {
@@ -333,6 +353,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       // 3) Server: one-session credential (keys stay on the server), meter starts now.
       setStatus("Connecting to " + INFO[model].title + "…");
       session = await cloud.rzStart(model, await dataUrlToBlob(refUrl), model === "v2" ? v2Eff : undefined);
+      await guard();                                       // stopped while connecting -> close it now
       const sid = session.session_id;
       // Heartbeat + frame pump run in a worker: a minimized/covered window throttles
       // page timers to once a minute (see rzLive.worker.ts), a worker isn't.
@@ -388,11 +409,13 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       const mount = mountRef.current!;
       let v: HTMLVideoElement;
       try {
-        v = model === "v3"
-          ? await startXmax(session, boostTrack(camTrack, sendFps), refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus,
-                            sendFps, v3Size.w, v3Size.h)
-          : await startVidu(session, camTrack, mount, cleanups, setStatus);
+        v = await Promise.race([stoppedP, model === "v3"
+          ? startXmax(session, boostTrack(camTrack, sendFps), refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus,
+                      sendFps, v3Size.w, v3Size.h)
+          : startVidu(session, camTrack, mount, cleanups, setStatus)]);
+        await guard();
       } catch (e) {
+        if (stopped) throw new Error(STOPPED);
         console.warn(`Realz Two ${model} provider error:`, e);   // raw detail for support, not the customer
         throw new Error(engineMessage(model, e, v1Available));
       }
@@ -575,7 +598,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       cleanups.push(() => { clearTimeout(tipT); setStartTip(false); });
       setPhase("live"); setStatus("");
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't go live — please try again.");
+      if (!(e instanceof Error && e.message === STOPPED)) setErr(e instanceof Error ? e.message : "Couldn't go live — please try again.");
       await stop();
     }
   };
@@ -862,9 +885,20 @@ async function startVidu(session: RzSession, camTrack: MediaStreamTrack, mount: 
   cleanups.push(() => outEl.remove());
   const got = new Promise<HTMLVideoElement>((res, rej) => {
     const t = setTimeout(() => rej(new Error("V2 didn't return video in time.")), 45000);
+    // The AI render joins as its own RTC user. Vidu used to give us its id (render_uid);
+    // in Dec 2026 it publishes as "live-video-push-…" and render_uid no longer matches
+    // -> we never attached the video ("V2 didn't return video in time") while Vidu
+    // was rendering and charging. Accept the render_uid OR any remote that isn't us.
+    const me = String(rtc.user_id ?? "");
+    const isRender = (uid: string) => {
+      const u = String(uid);
+      return (!!session.render_uid && u === String(session.render_uid)) || u.includes("video-push") || (u !== me && !!u);
+    };
+    let attached = false;
     engine.on("videoSubscribeStateChanged", (uid: string, _o: number, n: number) => {
-      if (String(uid) !== String(session.render_uid) || n !== 3) return;
-      engine.setRemoteViewConfig(outEl, session.render_uid, 1);
+      if (attached || n !== 3 || !isRender(uid)) return;
+      attached = true;
+      engine.setRemoteViewConfig(outEl, uid, 1);
       const poll = setInterval(() => {
         const tr = (outEl.srcObject as MediaStream | null)?.getVideoTracks()[0];
         if (tr) { clearInterval(poll); clearTimeout(t); res(outEl); }
