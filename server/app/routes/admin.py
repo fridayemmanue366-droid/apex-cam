@@ -55,6 +55,30 @@ def grant(key: str = Form(...), email: str = Form(...), minutes: float = Form(..
             "credit_seconds": total, "credit_minutes": round(total / 60.0, 2)}
 
 
+@router.post("/perf-reports")
+def perf_reports(key: str = Form(...), limit: int = Form(10), email: str = Form("")) -> dict:
+    """READ-ONLY: latest performance reports sent from customers' apps."""
+    import json as _json
+    _require_admin(key)
+    from app.routes.studio import _perf_table
+    _perf_table()
+    q = ("SELECT p.created, p.data, u.email FROM perf_reports p LEFT JOIN users u ON u.id=p.user_id")
+    args: list = []
+    if email.strip():
+        q += " WHERE lower(u.email)=lower(?)"
+        args.append(email.strip())
+    q += " ORDER BY p.created DESC LIMIT ?"
+    args.append(max(1, min(int(limit), 50)))
+    out = []
+    for r in db._connect().execute(q, args).fetchall():
+        try:
+            data = _json.loads(r["data"])
+        except Exception:
+            data = r["data"]
+        out.append({"email": r["email"], "created": float(r["created"]), "report": data})
+    return {"reports": out}
+
+
 @router.post("/test-package")
 def test_package_admin(key: str = Form(...), ngn: float = Form(0.0), minutes: float = Form(0.0),
                        hours: float = Form(72.0)) -> dict:

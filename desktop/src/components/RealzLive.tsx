@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
+import frontendVersionTxt from "../../public/frontend-version.txt?raw";
+const frontendVersion = frontendVersionTxt.trim();
 import { api } from "../api/client";
 import RzWorker from "./rzLive.worker?worker&inline";
 import BoostWorker from "./rzBoost.worker?worker&inline";
@@ -43,6 +45,7 @@ const RZCAM = (window as unknown as { rzCam?: {
 const DIRECT = typeof RZCAM?.frame === "function";
 const CAM_W = 640, CAM_H = 360, CAM_FPS = 15;          // what "Realz Two Cam" shows (light)
 const CAM_FPS_BUSY = 10;                               // when the PC is overloaded (WhatsApp first)
+const CAM_FPS_CALL = 12;                               // "call mode": the customer switched to WhatsApp/Zoom
 // Very weak PCs (2 threads): V2 starts at 540p unless the customer already chose.
 const WEAK_PC = (navigator.hardwareConcurrency || 4) <= 2;
 const VIRTUAL_HINTS = ["youcam", "cyberlink", "realz", "apex", "obs", "unity", "virtual", "manycam",
@@ -153,6 +156,13 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   });
   const [boostGain, setBoostGain] = useState<number | null>(null);
   const [startTip, setStartTip] = useState(false);               // "close heavy apps" tip for the first seconds live
+  // Call mode (owner, 2026-12-04): while the customer is in WhatsApp/Zoom (Realz Two not
+  // in front), our own preview is paused and the camera gets 12 pictures/s — the laptop
+  // only lagged when the AI video AND the call ran together.
+  const [callMode, setCallMode] = useState(false);
+  // Performance report: what the live session is doing, for the report the customer sends.
+  const liveInfo = useRef<Record<string, unknown>>({});
+  const [perf, setPerf] = useState<"idle" | "measuring" | "sent" | "failed">("idle");
   // Weak-internet handling (owner, 2026-12-02): message + automatic reconnect.
   const [netTip, setNetTip] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -220,6 +230,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
     let session: RzSession | null = null;
     let stopped = false;
     let pcBusy = false;                                   // set by the PC load guard (DIRECT)
+    let away = false;                                     // call mode: Realz Two isn't in front
     const stop = async () => {
       if (stopped) return;
       stopped = true;
@@ -420,7 +431,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         cleanups.push(() => { RZCAM.live?.(false); setLoadTip(null); });
         const off = RZCAM.onLoad?.((d) => {
           pcBusy = d.busy;
-          worker.postMessage({ type: "fps", fps: d.busy ? CAM_FPS_BUSY : CAM_FPS });
+          worker.postMessage({ type: "fps", fps: d.busy ? CAM_FPS_BUSY : away ? CAM_FPS_CALL : CAM_FPS });
           setLoadTip(d.busy
             ? "Your PC is very busy, so Realz Two switched to a lighter camera to keep your call smooth. Close other apps you don't need (like ChatGPT, Chrome or other browsers) for the smoothest call."
             : d.lowMem ? "Your PC is low on memory. Close other apps you don't need (like ChatGPT, Chrome or other browsers) for a smoother call." : null);
@@ -442,6 +453,48 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         }, 1000);
         cleanups.push(() => clearInterval(wd));
       }
+      // Call mode: Realz Two not in front (customer is in WhatsApp/Zoom) -> pause our
+      // preview + 12 pictures/s. Back in front -> preview + 15/s again. Only when the
+      // worker pump feeds the camera (it doesn't need the preview to be visible).
+      if (DIRECT && pumping) {
+        let keepPreview = false;          // set if pausing the preview ever stops the AI video
+        let guardT: ReturnType<typeof setTimeout> | undefined;
+        const apply = () => {
+          away = document.hidden || !document.hasFocus();
+          setCallMode(away && !keepPreview);
+          worker.postMessage({ type: "fps", fps: pcBusy ? CAM_FPS_BUSY : away ? CAM_FPS_CALL : CAM_FPS });
+          // Self-check: with the preview paused, AI pictures must keep reaching the
+          // camera. If they stop within ~4 s, show the preview again for this session.
+          if (guardT) clearTimeout(guardT);
+          if (away && !keepPreview) {
+            const before = lastFrameAt;
+            guardT = setTimeout(() => {
+              if (!stopped && away && lastFrameAt === before) { keepPreview = true; setCallMode(false); }
+            }, 4000);
+          }
+        };
+        cleanups.push(() => { if (guardT) clearTimeout(guardT); });
+        window.addEventListener("blur", apply);
+        window.addEventListener("focus", apply);
+        document.addEventListener("visibilitychange", apply);
+        cleanups.push(() => {
+          window.removeEventListener("blur", apply);
+          window.removeEventListener("focus", apply);
+          document.removeEventListener("visibilitychange", apply);
+          setCallMode(false);
+        });
+        apply();
+      }
+      // For the performance report.
+      let camFrames = 0;
+      const prevOnMsg = worker.onmessage;
+      worker.onmessage = (ev: MessageEvent) => { if (ev.data?.type === "raw" || ev.data?.type === "frame") camFrames++; prevOnMsg?.call(worker, ev); };
+      liveInfo.current = {
+        engine: model, direct: DIRECT, weak_internet: weakNet, quality: model === "v2" ? v2Eff : v3Eff,
+        quality_setting: model === "v2" ? v2Res : v3Res, boost: model === "v3" ? boost : null,
+        net: conn ? { downlink: conn.downlink, rtt: conn.rtt, type: conn.effectiveType } : null,
+        started: Date.now(), camFrames: () => camFrames,
+      };
       setStartTip(true);
       const tipT = setTimeout(() => setStartTip(false), 20000);
       cleanups.push(() => { clearTimeout(tipT); setStartTip(false); });
@@ -450,6 +503,35 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       setErr(e instanceof Error ? e.message : "Couldn't go live — please try again.");
       await stop();
     }
+  };
+
+  // "Send a performance report": 20 s of PC numbers from the engine + this session's
+  // settings -> our server, so the owner can see why a call lags on this laptop.
+  const sendPerfReport = async () => {
+    setPerf("measuring");
+    const li = liveInfo.current;
+    const f0 = typeof li.camFrames === "function" ? (li.camFrames as () => number)() : 0;
+    const t0 = Date.now();
+    let pc: unknown = null;
+    try {
+      const r = await fetch(`${ENGINE}/system/perf-sample?seconds=20`, { method: "POST" });
+      pc = r.ok ? await r.json() : { error: `engine ${r.status}` };
+    } catch { pc = { error: "engine unreachable" }; }
+    const f1 = typeof li.camFrames === "function" ? (li.camFrames as () => number)() : 0;
+    const secs = Math.max(1, (Date.now() - t0) / 1000);
+    const report = {
+      app_version: frontendVersion, at: new Date().toISOString(), pc,
+      session: { ...li, camFrames: undefined, live_seconds: li.started ? Math.round((Date.now() - (li.started as number)) / 1000) : null,
+                 camera_fps: Math.round((f1 - f0) / secs * 10) / 10, call_mode: callMode },
+      threads: navigator.hardwareConcurrency,
+    };
+    try {
+      const f = new FormData();
+      f.append("report", JSON.stringify(report));
+      const r = await fetch(`${CLOUD}/studio/perf-report`, { method: "POST", body: f, headers: { Authorization: `Bearer ${getToken() ?? ""}` } });
+      setPerf(r.ok ? "sent" : "failed");
+    } catch { setPerf("failed"); }
+    setTimeout(() => setPerf("idle"), 8000);
   };
 
   const info = INFO[model];
@@ -558,9 +640,24 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
 
         <div className="rz-live-right">
           <div className="rz-live-panel rz-live-out">
-            <div ref={mountRef} className="rz-live-mount" />
+            <div ref={mountRef} className={callMode && phase === "live" ? "rz-live-mount rz-callmode" : "rz-live-mount"} />
             {phase !== "live" && <div className="rz-live-placeholder">{status || "Your live result appears here"}</div>}
+            {phase === "live" && callMode && (
+              <div className="rz-live-placeholder">Call mode — preview paused to keep your call smooth. Your AI video is still going to “Realz Two Cam”.</div>
+            )}
           </div>
+          {phase === "live" && (
+            <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
+              Call lagging?{" "}
+              <button type="button" className="pro-linkbtn" style={{ fontSize: 12.5, padding: 0 }}
+                      disabled={perf === "measuring"} onClick={() => void sendPerfReport()}>
+                {perf === "measuring" ? "Measuring your PC for 20 seconds — keep your call going…"
+                  : perf === "sent" ? "Report sent ✓ — thank you" : perf === "failed" ? "Couldn't send — try again"
+                  : "Send a performance report"}
+              </button>{" "}
+              <span style={{ opacity: 0.75 }}>(only PC numbers and program names — no video, audio or personal data)</span>
+            </p>
+          )}
           {phase === "live" && loadTip && <p className="muted rz-load-tip">{loadTip}</p>}
           {phase !== "idle" && netTip && <p className="muted rz-load-tip">{netTip}</p>}
           {phase === "live" && startTip && !loadTip && (

@@ -108,3 +108,64 @@ def _detect_gpu() -> dict[str, object]:
             "DmlExecutionProvider": "GPU (DirectML)",
         }.get(providers[0])
     return {"available": available, "name": name}
+
+
+# --- Performance report (owner, 2026-12-04) ---------------------------------
+# Measures how busy this PC is for a few seconds — processor, graphics chip (3D /
+# video decode / video encode), memory, internet traffic, and the programs using
+# the most processor — so the owner can see WHY a call lags on a customer's laptop.
+# Only numbers and program names: no video, audio, files or personal data.
+_PERF_PS = r"""
+$ErrorActionPreference = 'SilentlyContinue'
+$secs = [int]$env:RZ_SECS; $int = 4
+$cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
+$os = Get-CimInstance Win32_OperatingSystem
+$spec = [ordered]@{
+  cpu = $cpu.Name; threads = [Environment]::ProcessorCount
+  ram_gb = [math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB, 1)
+  gpu = ((Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name) -join ' | ')
+  os = "$($os.Caption) build $($os.BuildNumber)" }
+$p0 = @{}; Get-Process | ForEach-Object { if ($_.CPU) { $p0[$_.Id] = $_.CPU } }
+$n0 = Get-NetAdapterStatistics; $rx0 = ($n0 | Measure-Object ReceivedBytes -Sum).Sum; $tx0 = ($n0 | Measure-Object SentBytes -Sum).Sum
+$t0 = Get-Date; $samples = @()
+$ctrs = '\Processor(_Total)\% Processor Time','\GPU Engine(*engtype_3D)\Utilization Percentage',
+        '\GPU Engine(*engtype_VideoDecode)\Utilization Percentage','\GPU Engine(*engtype_VideoEncode)\Utilization Percentage'
+for ($i = 0; $i -lt [math]::Max(1, [math]::Ceiling($secs / $int)); $i++) {
+  $c = (Get-Counter -Counter $ctrs -SampleInterval $int -MaxSamples 1).CounterSamples
+  $sum = { param($pat) [math]::Min(100, [math]::Round((($c | Where-Object { $_.Path -like $pat }) | Measure-Object CookedValue -Sum).Sum, 1)) }
+  $samples += [ordered]@{
+    cpu = [math]::Round((($c | Where-Object { $_.Path -like '*processor(_total)*' }).CookedValue), 1)
+    gpu_3d = & $sum '*engtype_3d*'; gpu_decode = & $sum '*engtype_videodecode*'; gpu_encode = & $sum '*engtype_videoencode*'
+    free_mb = [int]((Get-CimInstance Win32_OperatingSystem).FreePhysicalMemory / 1024) }
+}
+$el = ((Get-Date) - $t0).TotalSeconds
+$n1 = Get-NetAdapterStatistics; $rx1 = ($n1 | Measure-Object ReceivedBytes -Sum).Sum; $tx1 = ($n1 | Measure-Object SentBytes -Sum).Sum
+$procs = @{}
+Get-Process | ForEach-Object { if ($_.CPU -and $p0.ContainsKey($_.Id)) {
+  $pct = ($_.CPU - $p0[$_.Id]) / $el / $spec.threads * 100
+  if ($procs.ContainsKey($_.Name)) { $procs[$_.Name] += $pct } else { $procs[$_.Name] = $pct } } }
+$top = $procs.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 10 |
+  ForEach-Object { [ordered]@{ name = $_.Key; cpu = [math]::Round($_.Value, 1) } }
+[ordered]@{ spec = $spec; seconds = [math]::Round($el, 1); samples = $samples; top = @($top)
+  net_down_mbps = [math]::Round(($rx1 - $rx0) * 8 / $el / 1e6, 2); net_up_mbps = [math]::Round(($tx1 - $tx0) * 8 / $el / 1e6, 2)
+} | ConvertTo-Json -Depth 5 -Compress
+"""
+
+
+@router.post("/system/perf-sample")
+def perf_sample(seconds: int = 20) -> dict:
+    import json
+    import os
+    import subprocess
+
+    if os.name != "nt":
+        return {"error": "Windows only"}
+    secs = max(4, min(60, int(seconds)))
+    env = dict(os.environ, RZ_SECS=str(secs))
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", _PERF_PS],
+                             capture_output=True, text=True, timeout=secs + 60, env=env,
+                             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+        return json.loads(out[out.index("{"):]) if "{" in out else {"error": "no data"}
+    except Exception as exc:
+        return {"error": str(exc)[:200]}

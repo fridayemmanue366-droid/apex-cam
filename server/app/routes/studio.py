@@ -763,3 +763,29 @@ async def voice_cloud_tick(session_id: str = Form(...), streaming: str = Form("f
 async def voice_cloud_stop(session_id: str = Form(...), uid: int = Depends(current_user)) -> dict:
     sess = _voice_sessions.pop(session_id, None)
     return {"stopped": bool(sess and sess["uid"] == uid)}
+
+
+# --- Performance reports (owner, 2026-12-04) ---------------------------------
+# The app sends a short report (processor/graphics/memory/internet numbers + the
+# busiest program names, plus the live engine settings) when a customer presses
+# "Send a performance report". No video/audio/personal data. Read in the admin.
+def _perf_table() -> None:
+    db._connect().execute(
+        "CREATE TABLE IF NOT EXISTS perf_reports (id INTEGER PRIMARY KEY AUTOINCREMENT,"
+        " user_id INTEGER NOT NULL, created REAL NOT NULL, data TEXT NOT NULL)")
+
+
+@router.post("/perf-report")
+async def perf_report(report: str = Form(...), uid: int = Depends(current_user)) -> dict:
+    if len(report) > 60_000:
+        raise HTTPException(413, "Report too large")
+    try:
+        json.loads(report)
+    except Exception:
+        raise HTTPException(400, "Report must be JSON")
+    with db._lock:
+        _perf_table()
+        c = db._connect()
+        c.execute("INSERT INTO perf_reports (user_id, created, data) VALUES (?,?,?)", (uid, time.time(), report))
+        c.commit()
+    return {"ok": True}
