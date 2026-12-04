@@ -119,6 +119,34 @@ class AudioPipeline:
                 return i
         return None
 
+    @staticmethod
+    def find_real_mic(output_device: int | None) -> int | None:
+        """The user's REAL microphone. Installing VB-CABLE often makes 'CABLE Output'
+        the Windows default mic; reading the default would then capture our own cable
+        output (silence/echo) instead of the user's voice. Prefer the default mic when
+        it is real, else the first real mic — on the same host API as the output so one
+        duplex sd.Stream can open both."""
+        import sounddevice as sd
+
+        def virtual(name: str) -> bool:
+            n = name.lower()
+            return any(t in n for t in ("cable", "vb-audio", "voicemeeter", "virtual", "droidcam",
+                                        "stereo mix", "what u hear", "sound mapper", "primary sound"))
+
+        devs = sd.query_devices()
+        api = devs[output_device]["hostapi"] if output_device is not None else None
+        try:
+            d_in = sd.default.device[0]
+        except Exception:
+            d_in = None
+        cands = [i for i, d in enumerate(devs) if d["max_input_channels"] > 0 and not virtual(d["name"])
+                 and (api is None or d["hostapi"] == api)]
+        if not cands:
+            return None
+        if d_in is not None and d_in >= 0 and d_in in cands:
+            return d_in
+        return cands[0]
+
     # -- lifecycle ----------------------------------------------------------
 
     def start(self, input_device: int | None = None, output_device: int | None = None,
@@ -132,6 +160,11 @@ class AudioPipeline:
         self._pitch.reset()
         if output_device is None:
             output_device = self.find_cable_output()
+        if input_device is None:
+            try:
+                input_device = self.find_real_mic(output_device)
+            except Exception:
+                input_device = None   # fall back to the Windows default mic
 
         out_name = None
         if output_device is not None:
