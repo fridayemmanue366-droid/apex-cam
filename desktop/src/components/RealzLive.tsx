@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
 import { api } from "../api/client";
 import RzWorker from "./rzLive.worker?worker&inline";
-import BoostWorker from "./rzBoost.worker?worker&inline";
 import { SafeSharePicker, type PickerHandle } from "./SafeSharePicker";
 
 // Realz Two Server V2 (Vidu S2-Editing) and V3 (Xmax X2.1) — live body swap.
@@ -144,12 +143,9 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const [phase, setPhase] = useState<Phase>("idle");
   const [status, setStatus] = useState<string>("");
   const [loadTip, setLoadTip] = useState<string | null>(null);   // PC busy / low memory hint while live
-  // V3 Low-light boost (owner, 2026-12-02): brightens a dim webcam before V3 sees it.
-  // On by default; in good light it passes the picture through untouched.
-  const [boost, setBoost] = useState<boolean>(() => {
-    try { return localStorage.getItem("realz.v3boost") !== "off"; } catch { return true; }
-  });
-  const [boostGain, setBoostGain] = useState<number | null>(null);
+  // V3 Low-light boost: OFF for now (owner test 2026-12-04: V3 won't start when it's
+  // fed the boosted MediaStreamTrackGenerator track — "Agora operation failed").
+  // rzBoost.worker.ts stays for the rebuilt version (a real canvas-captured track).
   const [startTip, setStartTip] = useState(false);               // "close heavy apps" tip for the first seconds live
   // Weak-internet handling (owner, 2026-12-02): message + automatic reconnect.
   const [netTip, setNetTip] = useState<string | null>(null);
@@ -305,30 +301,12 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       };
       worker.postMessage({ type: "tick", url: CLOUD, token: getToken() ?? "", sessionId: sid });
 
-      // V3 Low-light boost: webcam -> (brighten when dim, in a worker) -> V3.
-      // Falls back to the plain webcam if anything about it isn't available.
-      const boostTrack = async (track: MediaStreamTrack): Promise<MediaStreamTrack> => {
-        if (!boost || !HAS_INSERTABLE) return track;
-        try {
-          const proc = new W.MediaStreamTrackProcessor({ track });
-          const gen = new W.MediaStreamTrackGenerator({ kind: "video" });
-          const bw = new BoostWorker();
-          bw.onmessage = (ev: MessageEvent) => { if (ev.data?.type === "gain") setBoostGain(ev.data.gain); };
-          bw.postMessage({ type: "start", readable: proc.readable, writable: gen.writable }, [proc.readable, gen.writable]);
-          cleanups.push(() => { bw.postMessage({ type: "stop" }); bw.terminate(); gen.stop(); setBoostGain(null); });
-          return gen as MediaStreamTrack;
-        } catch (err) {
-          console.warn("low-light boost unavailable:", err);
-          return track;
-        }
-      };
-
       // 4) Provider SDK.
       const mount = mountRef.current!;
       let v: HTMLVideoElement;
       try {
         v = model === "v3"
-          ? await startXmax(session, await boostTrack(camTrack), refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus,
+          ? await startXmax(session, camTrack, refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus,
                             weakNet ? 15 : FPS, v3Size.w, v3Size.h)
           : await startVidu(session, camTrack, mount, cleanups, setStatus);
       } catch (e) {
@@ -496,23 +474,6 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
               </div>
               <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
                 Auto picks 480p, 540p or 720p for your internet and PC. 720p needs strong internet and a strong PC. Same price.
-              </p>
-              <div className="rz-live-label" style={{ marginTop: 18 }}>Low-light boost</div>
-              <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-                {([true, false] as const).map((on) => (
-                  <button key={String(on)} type="button" disabled={phase !== "idle"}
-                          className={boost === on ? "rz-live-go" : "pro-linkbtn"}
-                          style={{ padding: "6px 14px", fontSize: 13 }}
-                          onClick={() => { setBoost(on); try { localStorage.setItem("realz.v3boost", on ? "on" : "off"); } catch { /* */ } }}>
-                    {on ? "On (recommended)" : "Off"}
-                  </button>
-                ))}
-              </div>
-              <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
-                {phase === "live" && boost && boostGain !== null
-                  ? (boostGain < 1.04 ? "Your light is good — no boost needed right now."
-                                      : `Brightening your camera ×${boostGain.toFixed(2)} so V3 sees you clearly.`)
-                  : "V3 needs good light. In a dim room this brightens your camera before V3 sees it."}
               </p>
             </>
           )}
