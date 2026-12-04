@@ -134,6 +134,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   const [modelId, setModelId] = useState<string>("rz-v3");
   const [acctOpen, setAcctOpen] = useState(false);          // header account menu
   const [tutOpen, setTutOpen] = useState(false);            // "Watch tutorial" video
+  const [tutErr, setTutErr] = useState(false);
   // Owner: ONLY the Credits page opens at its top (the shared <main className="content">
   // otherwise keeps the previous page's scroll position).
   useEffect(() => {
@@ -492,7 +493,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
         <RealzLogoMark size={28} />
         <div className="rz-bar-title">Realz Two Server</div>
         <div className="pro-hero-right">
-          <button type="button" className="rz-bar-cam rz-bar-tut" onClick={() => setTutOpen(true)}
+          <button type="button" className="rz-bar-cam rz-bar-tut" onClick={() => { setTutErr(false); setTutOpen(true); }}
                   title="A full step-by-step video guide to Realz Two">
             <span aria-hidden>▶</span> Watch tutorial
           </button>
@@ -541,7 +542,14 @@ export function ProTab({ onExit }: { onExit: () => void }) {
               <b>Realz Two — full tutorial</b>
               <button type="button" className="pro-linkbtn" onClick={() => setTutOpen(false)}>✕ Close</button>
             </div>
-            <video src={TUTORIAL_URL} controls autoPlay playsInline />
+            {tutErr ? (
+              <p className="pro-muted" style={{ padding: "40px 20px", textAlign: "center" }}>
+                Couldn't load the tutorial right now — please check your internet and try again.
+                You can also click <b>✦ Ask Realz Two</b> (bottom right) for step-by-step help.
+              </p>
+            ) : (
+              <video src={TUTORIAL_URL} controls autoPlay playsInline onError={() => setTutErr(true)} />
+            )}
           </div>
         </div>
       )}
