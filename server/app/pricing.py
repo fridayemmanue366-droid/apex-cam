@@ -106,6 +106,27 @@ PACKAGES = [1, 5]   # legacy minute packages (pre-Realz Two) — kept only for o
 PACKAGES_USD = [(10.0, 0.0), (20.0, 0.0), (30.0, 0.0), (50.0, 0.05), (100.0, 0.10)]
 
 
+def test_package() -> dict | None:
+    """Owner's TEMPORARY package (2026-12-04): a fixed naira price for fixed wallet
+    minutes, until a deadline. Off unless the admin sets it (POST /admin/test-package)."""
+    try:
+        ngn = _sf("test_pkg_ngn", 0.0)
+        mins = _sf("test_pkg_minutes", 0.0)
+        until = _sf("test_pkg_until", 0.0)
+    except Exception:
+        return None
+    if ngn <= 0 or mins <= 0 or time.time() > until:
+        return None
+    rate = effective_rate()
+    return {"usd": round(ngn / rate, 2) if rate > 0 else 0.0, "bonus": 0.0, "minutes": mins, "ngn": ngn}
+
+
+def _test_ngn(minutes: float) -> float | None:
+    """Exact naira price when these minutes are the temporary package."""
+    t = test_package()
+    return t["ngn"] if t and abs(t["minutes"] - minutes) < 0.01 else None
+
+
 def package_list() -> list[dict]:
     """Each package as wallet minutes (V1-equivalent, bonus included) + its exact price."""
     per_min = sell_usd_per_min()
@@ -113,6 +134,9 @@ def package_list() -> list[dict]:
     for usd, bonus in PACKAGES_USD:
         out.append({"usd": usd, "bonus": bonus,
                     "minutes": round(usd / per_min * (1 + bonus), 4) if per_min > 0 else 0.0})
+    t = test_package()
+    if t:
+        out.append({"usd": t["usd"], "bonus": 0.0, "minutes": t["minutes"]})   # listed last
     return out
 
 
@@ -308,12 +332,18 @@ def usd_price(minutes: float) -> float:
 
 def charge_amount(minutes: float) -> float:
     """DISPLAY price, in currency(). NGN tracks the live dollar; USD is the raw sell."""
+    ngn = _test_ngn(minutes)
+    if ngn is not None and currency() == "NGN":
+        return ngn
     usd = usd_price(minutes)
     return float(round(usd * effective_rate())) if currency() == "NGN" else usd
 
 
 def pay_charge_amount(minutes: float) -> float:
     """What's ACTUALLY sent to Flutterwave, in pay_currency() -- see pay_currency()."""
+    ngn = _test_ngn(minutes)
+    if ngn is not None and pay_currency() == "NGN":
+        return ngn                                    # the temporary package: exact naira price
     usd = usd_price(minutes)
     return float(round(usd * effective_rate())) if pay_currency() == "NGN" else usd
 

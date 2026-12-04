@@ -55,6 +55,24 @@ def grant(key: str = Form(...), email: str = Form(...), minutes: float = Form(..
             "credit_seconds": total, "credit_minutes": round(total / 60.0, 2)}
 
 
+@router.post("/test-package")
+def test_package_admin(key: str = Form(...), ngn: float = Form(0.0), minutes: float = Form(0.0),
+                       hours: float = Form(72.0)) -> dict:
+    """Owner's TEMPORARY credit package: `ngn` naira for `minutes` wallet minutes,
+    shown to everyone on the Credits page for `hours` (default 3 days). ngn=0 removes it."""
+    _require_admin(key)
+    from app import pricing
+    if ngn <= 0:
+        db.set_setting("test_pkg_ngn", "0")
+        return {"test_package": None}
+    if minutes <= 0 or minutes > 600 or ngn > 1_000_000 or hours <= 0 or hours > 24 * 30:
+        raise HTTPException(400, "Use ngn > 0, 0 < minutes <= 600, 0 < hours <= 720")
+    db.set_setting("test_pkg_ngn", str(float(ngn)))
+    db.set_setting("test_pkg_minutes", str(float(minutes)))
+    db.set_setting("test_pkg_until", str(time.time() + hours * 3600.0))
+    return {"test_package": pricing.test_package(), "expires_in_hours": hours}
+
+
 @router.post("/usage")
 def usage(key: str = Form(...), email: str = Form(""), since: float = Form(0.0)) -> dict:
     """READ-ONLY usage report (owner, 2026-12-02): live minutes per engine since

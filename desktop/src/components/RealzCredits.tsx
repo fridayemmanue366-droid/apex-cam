@@ -69,7 +69,7 @@ export function RealzCredits({ pkgs, account, rates, buy, buyErr }: {
           return (
             <div key={p.minutes} className={`rz-pack${p.bonus ? " rz-pack-bonus" : ""}`}>
               {p.bonus ? <div className="rz-pack-ribbon">+{Math.round(p.bonus * 100)}%</div> : null}
-              <div className="rz-pack-usd">${p.usd.toFixed(0)}</div>
+              <div className="rz-pack-usd">${p.usd >= 1 ? p.usd.toFixed(0) : p.usd.toFixed(2)}</div>
               {p.pay_currency === "NGN" && p.pay_charge
                 ? <div className="rz-pack-naira">≈ {naira(p.pay_charge)}</div>
                 : <div className="rz-pack-naira">&nbsp;</div>}
