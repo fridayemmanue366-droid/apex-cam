@@ -1094,3 +1094,8 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
   text-overflow: ellipsis; cursor: pointer; outline: none; padding: 3px 2px; }
 .rz-bar-cam select option { background: #161a24; color: #e8ecf5; }
 .rz-live-line.rz-v1-warn { color: #f3c443; font-size: 14px; }
+
+/* V3 low-light boost under the balance (owner, 2026-12-04) — same size as in the steps */
+.rz-meter-boost { text-align: left; width: 340px; max-width: 100%; justify-self: end; margin-top: 6px;
+  padding: 12px 16px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+.rz-meter-boost .rz-hint { margin: 2px 0 0; }

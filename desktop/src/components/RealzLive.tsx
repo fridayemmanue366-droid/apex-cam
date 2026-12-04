@@ -620,6 +620,24 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         <div className="rz-live-meter">
           {usdPerSec != null && <div><span>${usdPerSec.toFixed(4)}</span> / second</div>}
           {minutesLeft != null && <div className="muted">≈ {minutesLeft.toFixed(1)} min on your balance</div>}
+            {model === "v3" && (
+              <div className="rz-setting rz-switch-row rz-meter-boost">
+                <div>
+                  <div className="rz-setting-label">Low-light boost</div>
+                  <p className="muted rz-hint">
+                    {phase === "live" && boost && boostGain !== null
+                      ? (boostGain < 1.04 ? "Your light is good — no boost needed right now."
+                                          : `Brightening your camera ×${boostGain.toFixed(2)} so V3 sees you clearly.`)
+                      : "Brightens a dim room so V3 sees you clearly."}
+                  </p>
+                </div>
+                <button type="button" role="switch" aria-checked={boost} disabled={phase !== "idle"}
+                        className={boost ? "rz-switch on" : "rz-switch"}
+                        onClick={() => { const v = !boost; setBoost(v); try { localStorage.setItem("realz.v3boost2", v ? "on" : "off"); } catch { /* */ } }}>
+                  <span />
+                </button>
+              </div>
+            )}
           {phase === "live" && <div className="rz-live-badge">● LIVE {Math.floor(elapsed / 60)}:{String(elapsed % 60).padStart(2, "0")}</div>}
         </div>
       </div>
@@ -664,24 +682,6 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
               </div>
               <p className="muted rz-hint">Auto picks the best size for your internet and PC. Same price for all.</p>
             </div>
-            {model === "v3" && (
-              <div className="rz-setting rz-switch-row">
-                <div>
-                  <div className="rz-setting-label">Low-light boost</div>
-                  <p className="muted rz-hint">
-                    {phase === "live" && boost && boostGain !== null
-                      ? (boostGain < 1.04 ? "Your light is good — no boost needed right now."
-                                          : `Brightening your camera ×${boostGain.toFixed(2)} so V3 sees you clearly.`)
-                      : "Brightens a dim room so V3 sees you clearly."}
-                  </p>
-                </div>
-                <button type="button" role="switch" aria-checked={boost} disabled={phase !== "idle"}
-                        className={boost ? "rz-switch on" : "rz-switch"}
-                        onClick={() => { const v = !boost; setBoost(v); try { localStorage.setItem("realz.v3boost2", v ? "on" : "off"); } catch { /* */ } }}>
-                  <span />
-                </button>
-              </div>
-            )}
             {model === "v3" && (
               <details className="rz-more">
                 <summary>More options</summary>
