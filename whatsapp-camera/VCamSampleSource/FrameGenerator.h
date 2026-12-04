@@ -28,9 +28,18 @@ class FrameGenerator
 	std::vector<BYTE> _copy;
 	UINT _frameW;
 	UINT _frameH;
+	UINT _frameFmt;            // 0 = BGRA (old apps), 1 = RGBA (2.3+: no conversion in the app)
+	UINT _frameBitmapFmt;
 	wil::com_ptr_nothrow<ID2D1Bitmap> _frameBitmap;
 	ID2D1RenderTarget* _frameBitmapOwner;
 	bool ReadSharedFrame();
+	// "An app is using Realz Two Cam" heartbeat (2.3+): C:\ProgramData\RealzTwoCam\reader.bin
+	// gets the time every ~0.5 s while a client (WhatsApp, Zoom...) pulls frames, so
+	// Realz Two only sends pictures when someone is actually watching.
+	HANDLE _hbFile;
+	ULONGLONG _hbLast;
+	ULONGLONG _hbLastTry;
+	void Heartbeat();
 
 	HRESULT CreateRenderTargetResources(UINT width, UINT height);
 
@@ -48,7 +57,12 @@ public:
 		_shmLastTry(0),
 		_frameW(0),
 		_frameH(0),
-		_frameBitmapOwner(nullptr)
+		_frameFmt(0),
+		_frameBitmapFmt(0),
+		_frameBitmapOwner(nullptr),
+		_hbFile(INVALID_HANDLE_VALUE),
+		_hbLast(0),
+		_hbLastTry(0)
 	{
 
 	}
@@ -58,6 +72,7 @@ public:
 		if (_shmView) UnmapViewOfFile(_shmView);
 		if (_shmMap) CloseHandle(_shmMap);
 		if (_shmFile != INVALID_HANDLE_VALUE) CloseHandle(_shmFile);
+		if (_hbFile != INVALID_HANDLE_VALUE) CloseHandle(_hbFile);
 		if (_dxgiManager && _deviceHandle)
 		{
 			auto hr = _dxgiManager->CloseDeviceHandle(_deviceHandle); // don't report error at that point

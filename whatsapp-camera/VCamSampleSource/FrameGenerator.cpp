@@ -130,19 +130,24 @@ HRESULT FrameGenerator::Generate(IMFSample* sample, REFGUID format, IMFSample** 
 	// Realz Two: show the latest frame from the Realz Two engine; if Realz Two is
 	// not live (no fresh frame), show a calm "open Realz Two" screen instead.
 	// (The sample's rainbow drew ~2,300 rectangles per frame - far too heavy.)
+	Heartbeat();
 	if (_renderTarget && _textFormat && _dwrite && _whiteBrush)
 	{
 		_renderTarget->BeginDraw();
 		bool drew = false;
 		if (ReadSharedFrame())
 		{
-			if (!_frameBitmap || _frameBitmapOwner != _renderTarget.get() ||
+			if (!_frameBitmap || _frameBitmapOwner != _renderTarget.get() || _frameBitmapFmt != _frameFmt ||
 				_frameBitmap->GetPixelSize().width != _frameW || _frameBitmap->GetPixelSize().height != _frameH)
 			{
 				_frameBitmap.reset();
-				auto props = D2D1::BitmapProperties(D2D1::PixelFormat(DXGI_FORMAT_B8G8R8A8_UNORM, D2D1_ALPHA_MODE_IGNORE));
+				auto pf = _frameFmt == 1 ? DXGI_FORMAT_R8G8B8A8_UNORM : DXGI_FORMAT_B8G8R8A8_UNORM;
+				auto props = D2D1::BitmapProperties(D2D1::PixelFormat(pf, D2D1_ALPHA_MODE_IGNORE));
 				if (SUCCEEDED(_renderTarget->CreateBitmap(D2D1::SizeU(_frameW, _frameH), props, &_frameBitmap)))
+				{
 					_frameBitmapOwner = _renderTarget.get();
+					_frameBitmapFmt = _frameFmt;
+				}
 			}
 			if (_frameBitmap && SUCCEEDED(_frameBitmap->CopyFromMemory(nullptr, _copy.data(), _frameW * 4)))
 			{
@@ -300,6 +305,7 @@ bool FrameGenerator::ReadSharedFrame()
 	UINT64 seq1 = u64(24);
 	if (seq1 & 1) return !_copy.empty() && _frameW;             // writer busy: reuse the last good frame
 	UINT w = u32(8), h = u32(12), stride = u32(16);
+	UINT fmt = u32(20) == 1 ? 1 : 0;                              // 2.3+: 1 = RGBA
 	if (!w || !h || w > RZ_MAX_W || h > RZ_MAX_H || stride != w * 4) return false;
 	// Hold the last AI picture through short gaps (switching V2 <-> V3, a network
 	// hiccup) so the call doesn't flash; only a real stop shows "Connecting...".
@@ -310,6 +316,28 @@ bool FrameGenerator::ReadSharedFrame()
 	memcpy(_copy.data(), _shmView + RZ_HEADER, bytes);
 	MemoryBarrier();
 	if (u64(24) != seq1) return !_copy.empty() && _frameW == w && _frameH == h;   // torn: keep previous
-	_frameW = w; _frameH = h;
+	_frameW = w; _frameH = h; _frameFmt = fmt;
 	return true;
+}
+
+void FrameGenerator::Heartbeat()
+{
+	auto now = UnixMsNow();
+	if (now - _hbLast < 500) return;
+	_hbLast = now;
+	if (_hbFile == INVALID_HANDLE_VALUE)
+	{
+		if (_hbLastTry && now - _hbLastTry < 5000) return;          // file missing: retry every 5 s
+		_hbLastTry = now;
+		_hbFile = CreateFileW(L"C:\\ProgramData\\RealzTwoCam\\reader.bin", GENERIC_WRITE,
+			FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+		if (_hbFile == INVALID_HANDLE_VALUE) return;
+	}
+	LARGE_INTEGER zero{};
+	DWORD written = 0;
+	if (!SetFilePointerEx(_hbFile, zero, nullptr, FILE_BEGIN) || !WriteFile(_hbFile, &now, sizeof(now), &written, nullptr))
+	{
+		CloseHandle(_hbFile);
+		_hbFile = INVALID_HANDLE_VALUE;
+	}
 }
