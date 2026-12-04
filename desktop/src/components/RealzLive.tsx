@@ -495,7 +495,10 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           const unfocused = document.hidden || !document.hasFocus();
           const reading = hasReader ? RZCAM!.readerAge!() < 2500 : true;
           if (hasReader && camPaused !== !reading) { camPaused = !reading; worker.postMessage({ type: "pause", paused: camPaused }); }
-          away = reading && unfocused;
+          // 2.3+: a call is on whenever an app uses Realz Two Cam — even with Realz Two in
+          // front (customers often keep it big and WhatsApp small beside it). Older
+          // cameras: guess from focus.
+          away = hasReader ? reading : reading && unfocused;
           setCallMode(away && !keepPreview);
           worker.postMessage({ type: "fps", fps: pcBusy ? fpsBusy : away ? fpsCall : fpsNormal });
           // Self-check: with the preview paused, AI pictures must keep reaching the
