@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
 import { api } from "../api/client";
 import RzWorker from "./rzLive.worker?worker&inline";
+import BoostWorker from "./rzBoost.worker?worker&inline";
 import { SafeSharePicker, type PickerHandle } from "./SafeSharePicker";
 
 // Realz Two Server V2 (Vidu S2-Editing) and V3 (Xmax X2.1) — live body swap.
@@ -143,9 +144,14 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   const [phase, setPhase] = useState<Phase>("idle");
   const [status, setStatus] = useState<string>("");
   const [loadTip, setLoadTip] = useState<string | null>(null);   // PC busy / low memory hint while live
-  // V3 Low-light boost: OFF for now (owner test 2026-12-04: V3 won't start when it's
-  // fed the boosted MediaStreamTrackGenerator track — "Agora operation failed").
-  // rzBoost.worker.ts stays for the rebuilt version (a real canvas-captured track).
+  // V3 Low-light boost (rebuilt 2026-12-04): the first version fed V3 a
+  // MediaStreamTrackGenerator track and V3 refused to start ("Agora operation
+  // failed"). Now V3 gets an ordinary canvas.captureStream() track. OFF by default
+  // until the owner's live test passes (new storage key so nobody starts with it on).
+  const [boost, setBoost] = useState<boolean>(() => {
+    try { return localStorage.getItem("realz.v3boost2") === "on"; } catch { return false; }
+  });
+  const [boostGain, setBoostGain] = useState<number | null>(null);
   const [startTip, setStartTip] = useState(false);               // "close heavy apps" tip for the first seconds live
   // Weak-internet handling (owner, 2026-12-02): message + automatic reconnect.
   const [netTip, setNetTip] = useState<string | null>(null);
@@ -301,12 +307,45 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       };
       worker.postMessage({ type: "tick", url: CLOUD, token: getToken() ?? "", sessionId: sid });
 
+      // V3 Low-light boost: webcam -> worker (brightens only when dim) -> page draws each
+      // frame on a plain canvas -> canvas.captureStream() = a standard track V3 accepts.
+      // Any problem -> the plain webcam track, exactly as without the boost.
+      const boostTrack = (track: MediaStreamTrack, fps: number): MediaStreamTrack => {
+        if (!boost || !HAS_INSERTABLE) return track;
+        try {
+          const st = track.getSettings();
+          const w = st.width || v3Size.w, h = st.height || v3Size.h;
+          const canvas = document.createElement("canvas");
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext("2d")!;
+          ctx.fillStyle = "#000"; ctx.fillRect(0, 0, w, h);
+          const proc = new W.MediaStreamTrackProcessor({ track });
+          const bw = new BoostWorker();
+          bw.onmessage = (ev: MessageEvent) => {
+            const d = ev.data as { type: string; gain?: number; frame?: VideoFrame; bitmap?: ImageBitmap };
+            if (d.type === "gain" && typeof d.gain === "number") { setBoostGain(d.gain); return; }
+            const img = d.frame ?? d.bitmap;
+            if (!img) return;
+            try { ctx.drawImage(img, 0, 0, w, h); } catch { /* skip a bad frame */ }
+            img.close();
+            bw.postMessage({ type: "ack" });
+          };
+          bw.postMessage({ type: "start", readable: proc.readable }, [proc.readable]);
+          const out = canvas.captureStream(fps).getVideoTracks()[0];
+          cleanups.push(() => { bw.postMessage({ type: "stop" }); bw.terminate(); out.stop(); setBoostGain(null); });
+          return out;
+        } catch (err) {
+          console.warn("low-light boost unavailable:", err);
+          return track;
+        }
+      };
+
       // 4) Provider SDK.
       const mount = mountRef.current!;
       let v: HTMLVideoElement;
       try {
         v = model === "v3"
-          ? await startXmax(session, camTrack, refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus,
+          ? await startXmax(session, boostTrack(camTrack, weakNet ? 15 : FPS), refUrl, prompt.trim() || DEFAULT_PROMPT, mount, cleanups, setStatus,
                             weakNet ? 15 : FPS, v3Size.w, v3Size.h)
           : await startVidu(session, camTrack, mount, cleanups, setStatus);
       } catch (e) {
@@ -474,6 +513,23 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
               </div>
               <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
                 Auto picks 480p, 540p or 720p for your internet and PC. 720p needs strong internet and a strong PC. Same price.
+              </p>
+              <div className="rz-live-label" style={{ marginTop: 18 }}>Low-light boost (new)</div>
+              <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
+                {([true, false] as const).map((on) => (
+                  <button key={String(on)} type="button" disabled={phase !== "idle"}
+                          className={boost === on ? "rz-live-go" : "pro-linkbtn"}
+                          style={{ padding: "6px 14px", fontSize: 13 }}
+                          onClick={() => { setBoost(on); try { localStorage.setItem("realz.v3boost2", on ? "on" : "off"); } catch { /* */ } }}>
+                    {on ? "On" : "Off"}
+                  </button>
+                ))}
+              </div>
+              <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
+                {phase === "live" && boost && boostGain !== null
+                  ? (boostGain < 1.04 ? "Your light is good — no boost needed right now."
+                                      : `Brightening your camera ×${boostGain.toFixed(2)} so V3 sees you clearly.`)
+                  : "V3 needs good light. In a dim room this brightens your camera before V3 sees it."}
               </p>
             </>
           )}
