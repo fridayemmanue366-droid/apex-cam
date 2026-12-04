@@ -708,11 +708,11 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
 
         <div className="rz-live-right">
           <div className="rz-live-panel rz-live-out">
-            <div ref={mountRef} className={callMode && phase === "live" ? "rz-live-mount rz-callmode" : "rz-live-mount"} />
+            {/* Call mode no longer hides the preview (owner's V2 test 2026-12-04: the AI video
+                stopped while hidden). Call mode = fewer pictures per second only. */}
+            <div ref={mountRef} className="rz-live-mount" />
             {phase !== "live" && <div className="rz-live-placeholder">{status || "Your live result appears here"}</div>}
-            {phase === "live" && callMode && (
-              <div className="rz-live-placeholder">Call mode — preview paused to keep your call smooth. Your AI video is still going to “Realz Two Cam”.</div>
-            )}
+
           </div>
           {phase === "live" && (
             <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
