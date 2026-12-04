@@ -177,7 +177,12 @@ Copy-Item (Join-Path $root "whatsapp-camera\LICENSE-VCamSample-MIT.txt") $mf -Fo
 @'
 @echo off
 >nul 2>&1 net session || (
-  powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs -Wait" & exit /b
+  if "%~1"=="" (
+    powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs -Wait"
+  ) else (
+    powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -ArgumentList '%~1' -Verb RunAs -Wait"
+  )
+  exit /b
 )
 cd /d "%~dp0"
 set NAME=Realz Two Cam
@@ -206,8 +211,26 @@ set NAME=Realz Two Cam (classic)
 :classic
 regsvr32 /s "UnityCaptureFilter64.dll" "/i:UnityCaptureName=%NAME%"
 regsvr32 /s "UnityCaptureFilter32.dll" "/i:UnityCaptureName=%NAME%"
+rem Same elevated run (one Windows prompt): the VB-CABLE virtual microphone, if chosen.
+if /i "%~1"=="cable" call "%~dp0install-vbcable.bat"
 exit /b
 '@ | Set-Content -Encoding ascii (Join-Path $vcam "register-camera.bat")
+# VB-CABLE by VB-Audio (donationware) for lip sync. vb-audio.com/Services/licensing.htm:
+# "We allow the distribution of the VB-CABLE package AS IS together with your
+# application (freeware or commercial software)" -- shipped unmodified, VB-Audio's own
+# installer window, credit shown in the installer and in the app. Skipped when the
+# cable is already installed. Never uninstalled by us (other apps may use it).
+@'
+@echo off
+>nul 2>&1 net session || (
+  powershell -NoProfile -Command "Start-Process -FilePath '%~f0' -Verb RunAs -Wait" & exit /b
+)
+cd /d "%~dp0vbcable"
+powershell -NoProfile -Command "if (Get-PnpDevice -FriendlyName '*CABLE Input*' -ErrorAction SilentlyContinue) { exit 0 } else { exit 1 }"
+if not errorlevel 1 exit /b
+if exist "VBCABLE_Setup_x64.exe" start "" /wait "VBCABLE_Setup_x64.exe"
+exit /b
+'@ | Set-Content -Encoding ascii (Join-Path $vcam "install-vbcable.bat")
 @'
 @echo off
 >nul 2>&1 net session || (
@@ -230,6 +253,27 @@ Apex Cam's virtual camera uses UnityCaptureFilter by Bernhard Schelling.
 Licensed under the MIT License. https://github.com/schellingb/UnityCapture
 '@ | Set-Content -Encoding ascii (Join-Path $vcam "LICENSE-UnityCapture.txt")
 Write-Host "  virtual camera driver staged in $vcam" -ForegroundColor Green
+
+# --- 6b) VB-CABLE (VB-Audio, donationware) for lip sync — official pack, AS IS ----
+Say "Bundle VB-CABLE by VB-Audio (official pack, unmodified)"
+$vbUrl = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip"
+$vbZip = Join-Path $cache "VBCABLE_Driver_Pack46.zip"
+if (-not (Test-Path $vbZip) -or (Get-Item $vbZip).Length -lt 200000) {
+  try { Invoke-WebRequest -Uri $vbUrl -OutFile $vbZip -UseBasicParsing }
+  catch { Die "Could not download VB-CABLE from vb-audio.com. Check your connection and retry." }
+}
+$vbDir = Join-Path $vcam "vbcable"
+if (Test-Path $vbDir) { Remove-Item $vbDir -Recurse -Force -ErrorAction SilentlyContinue }
+Expand-Archive -Path $vbZip -DestinationPath $vbDir -Force
+$sig = Get-AuthenticodeSignature (Join-Path $vbDir "VBCABLE_Setup_x64.exe")
+if ($sig.Status -ne "Valid" -or $sig.SignerCertificate.Subject -notmatch "BUREL VINCENT") { Die "VB-CABLE installer signature check failed." }
+@'
+VB-CABLE is made by VB-Audio Software (www.vb-cable.com).
+VB-CABLE is a donationware, all participations are welcome.
+Included AS IS with Realz Two Cam for its lip-sync feature, as allowed by
+https://vb-audio.com/Services/licensing.htm ("VB-CABLE Distribution with another product").
+'@ | Set-Content -Encoding ascii (Join-Path $vbDir "ABOUT-VB-CABLE.txt")
+Write-Host "  VB-CABLE staged in $vbDir (signature: $($sig.Status))" -ForegroundColor Green
 
 # --- 7) Optionally bake the AI models in (so customers never download them) ----
 if ($WithModels) {

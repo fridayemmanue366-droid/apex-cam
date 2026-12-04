@@ -5,7 +5,7 @@
 ; Build it: build-installer.ps1  (installs Inno Setup if needed, then compiles this)
 
 #define AppName "Realz Two Cam"
-#define AppVer  "2.1"
+#define AppVer  "2.2"
 #define AppExe  "ApexCam.exe"
 
 [Setup]
@@ -49,6 +49,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Tasks]
 Name: "desktopicon"; Description: "Create a desktop shortcut"; GroupDescription: "Shortcuts:"
 Name: "vcam"; Description: "Install the virtual camera (it appears as 'Realz Two Cam' in Zoom, WhatsApp, YouCam, Meet & more)"; GroupDescription: "Virtual camera:"
+Name: "vbcable"; Description: "Install VB-CABLE by VB-Audio (www.vb-cable.com) - the free virtual microphone for lip sync. VB-CABLE is a donationware, all participations are welcome."; GroupDescription: "Lip sync (virtual microphone):"
 ; AI models (~3 GB) are NOT downloaded by the installer any more (owner,
 ; 2026-11-29): most customers use the Cloud engines, which don't need them.
 ; Realz Two Local shows its own setup page (Download now / Skip for now) the
@@ -66,9 +67,15 @@ Name: "{autodesktop}\Realz Two Cam"; Filename: "{app}\{#AppExe}"; IconFilename: 
 [Run]
 ; Register the Apex Cam virtual camera. The .bat self-elevates (one UAC prompt) and
 ; registers the MIT-licensed Unity Capture filter under the device name "Realz Two Cam".
+Filename: "{app}\vcam\register-camera.bat"; Parameters: "cable"; \
+  StatusMsg: "Setting up the Realz Two camera and VB-CABLE microphone (please approve the prompt, then click Install Driver)..."; \
+  Flags: runhidden waituntilterminated; Tasks: vcam and vbcable
 Filename: "{app}\vcam\register-camera.bat"; \
   StatusMsg: "Setting up the Realz Two virtual camera (please approve the prompt)..."; \
-  Flags: runhidden waituntilterminated; Tasks: vcam
+  Flags: runhidden waituntilterminated; Tasks: vcam and not vbcable
+Filename: "{app}\vcam\install-vbcable.bat"; \
+  StatusMsg: "Setting up the VB-CABLE microphone (please approve the prompt, then click Install Driver)..."; \
+  Flags: runhidden waituntilterminated; Tasks: vbcable and not vcam
 ; Offer to launch after install.
 Filename: "{app}\{#AppExe}"; Description: "Launch Realz Two Cam"; Flags: nowait postinstall skipifsilent
 
