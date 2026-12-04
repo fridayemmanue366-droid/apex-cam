@@ -1160,3 +1160,41 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 .rz-credits-packs { gap: 12px; }
 .rz-credits-prices { margin-top: 12px; padding: 10px 14px; }
 .rz-credits-balance { padding: 16px 20px; }
+
+/* Lip sync: small row in step 3 (owner, 2026-12-04) */
+.rz-sync-mini { margin-top: 10px; padding: 9px 12px; border-radius: 12px; }
+.rz-sync-ok { margin-left: 6px; padding: 1px 7px; border-radius: 999px; background: rgba(53,196,106,0.18); color: #5fdc8c; font-size: 11px; font-weight: 800; }
+.rz-sync-mini .rz-more { margin-top: 4px; }
+.rz-sync-mini .rz-sync-slider { margin-top: 6px; gap: 4px; font-size: 13px; }
+.rz-sync-mini .rz-cable { margin-top: 8px; }
+/* Lip sync box v2 — small, top right, same size as the boost box */
+.rz-live-meter .rz-sync-mini { text-align: left; width: 340px; max-width: 100%; justify-self: end; margin-top: 6px;
+  padding: 10px 14px; border-radius: 14px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); }
+.rz-sync-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.rz-sync-row-r { display: inline-flex; align-items: center; gap: 8px; }
+.rz-sync-btn { padding: 5px 12px !important; font-size: 12.5px !important; min-width: 0 !important; border-radius: 999px !important; }
+.rz-sync-off { font-size: 12px; padding: 0; }
+.rz-sync-mini .rz-sync-slider { margin-top: 6px; gap: 2px; }
+.rz-sync-small { font-size: 12px; color: #b9c2d3; margin: 0; display: flex; align-items: center; gap: 8px; }
+p.rz-sync-small { display: block; margin-top: 4px; }
+.rz-sync-auto { font-size: 12px; padding: 0; margin-left: auto; }
+.rz-live-meter .rz-cable { font-size: 12.5px; text-align: left; }
+/* Lip sync box v3 — smaller still (owner) */
+.rz-live-meter .rz-sync-mini { padding: 7px 11px; }
+.rz-sync-mini .rz-setting-label { font-size: 12px; }
+.rz-sync-btn { padding: 3px 10px !important; font-size: 11px !important; font-weight: 600 !important; }
+.rz-sync-ok { font-size: 10px; padding: 1px 6px; }
+.rz-sync-off, .rz-sync-auto { font-size: 11px; }
+.rz-sync-small { font-size: 11px; gap: 6px; }
+.rz-sync-mini .rz-sync-slider { margin-top: 4px; }
+.rz-sync-mini input[type=range] { height: 4px; margin: 2px 0; }
+.rz-sync-mini input[type=range]::-webkit-slider-thumb { width: 11px; height: 11px; }
+.rz-sync-mini input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; background: rgba(255,255,255,0.18); border-radius: 999px; outline: none; }
+.rz-sync-mini input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; border-radius: 50%; background: #2f6bff; border: 2px solid #cfe0ff; cursor: pointer; }
+/* Lip sync: no box (owner) */
+.rz-live-meter .rz-sync-mini { background: none; border: 0; padding: 0; border-radius: 0; margin-top: 8px; }
+/* Lip sync in the middle of the top row */
+.rz-head-mid { flex: 1; display: flex; justify-content: center; align-self: flex-end; min-width: 0; }
+.rz-head-mid .rz-sync-mini { width: 300px; max-width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; border-radius: 0; }
+.rz-sync-mini .rz-setting-label { white-space: nowrap; }
+.rz-sync-btn { width: auto !important; flex: none; }

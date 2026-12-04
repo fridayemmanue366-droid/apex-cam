@@ -617,6 +617,8 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           <h2>{info.title}</h2>
           {info.lines.map((l) => <p key={l} className="rz-live-line">{l}</p>)}
         </div>
+        {/* Lip sync: small, top middle (owner, 2026-12-04) */}
+        {DIRECT && <div className="rz-head-mid"><LipSync model={model} live={phase === "live"} liveRef={liveRef} /></div>}
         <div className="rz-live-meter">
           {usdPerSec != null && <div><span>${usdPerSec.toFixed(4)}</span> / second</div>}
           {minutesLeft != null && <div className="muted">≈ {minutesLeft.toFixed(1)} min on your balance</div>}
@@ -732,7 +734,6 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           })()}
           {/* Lip sync sits right under the result so customers needn't scroll (owner, 2026-12-01).
               Self-contained component: reuse it as-is for V1 later. */}
-          {DIRECT && <LipSync model={model} live={phase === "live"} liveRef={liveRef} />}
           {phase !== "idle" && (
             <p className="muted rz-footnote">
               {phase === "live" && (
@@ -1030,40 +1031,35 @@ function LipSync({ model, live, liveRef }: {
   };
 
   return (
-    <div className="rz-sync">
-      <div className="rz-sync-head">
-        <div>
-          <div className="rz-live-label" style={{ margin: 0 }}>Lip sync — voice matches your video</div>
-          <p className="muted" style={{ margin: "4px 0 0" }}>
-            {on ? <>Nothing else to click here. In WhatsApp/Zoom, set the <b>microphone</b> to <b>“CABLE Output (VB-Audio Virtual Cable)”</b>.</>
-                : "Sends your voice through Realz Two, slightly delayed so it arrives together with your AI video."}
-          </p>
-        </div>
+    <div className="rz-sync rz-sync-mini">
+      {/* Small lip sync box, top right under the low-light boost (owner, 2026-12-04). */}
+      <div className="rz-sync-row">
+        <span className="rz-setting-label">🎤 Lip sync</span>
         {on ? (
-          <div style={{ textAlign: "right" }}>
-            <div className="rz-sync-on">✓ Lip sync is ON</div>
-            <button type="button" className="pro-linkbtn" disabled={busy} onClick={toggle}
-                    style={{ fontSize: 12.5, marginTop: 4 }}>
-              {busy ? "…" : "Turn off"}
-            </button>
-          </div>
+          <span className="rz-sync-row-r">
+            <span className="rz-sync-ok">✓ ON</span>
+            <button type="button" className="pro-linkbtn rz-sync-off" disabled={busy} onClick={toggle}>{busy ? "…" : "Turn off"}</button>
+          </span>
         ) : (
-          <button type="button" className="rz-live-go" disabled={busy} onClick={toggle} style={{ minWidth: 150 }}>
+          <button type="button" className="rz-live-go rz-sync-btn" disabled={busy} onClick={toggle}>
             {busy ? "…" : "Send my voice in sync"}
           </button>
         )}
       </div>
       <label className="rz-sync-slider">
-        <span>Voice delay: <b>{(delay / 1000).toFixed(2)} s</b></span>
+        <span className="rz-sync-small">Voice delay <b>{(delay / 1000).toFixed(2)} s</b>
+          <button type="button" className="pro-linkbtn rz-sync-auto" disabled={!live || measuring} onClick={(e) => { e.preventDefault(); void autoSync(); }}
+                  title={live ? "Measure the exact delay automatically" : "Available once you are live"}>
+            {measuring ? "Measuring…" : "⟲ Auto-sync"}
+          </button>
+        </span>
         <input type="range" min={0} max={3000} step={50} value={delay}
                onChange={(e) => apply(Number(e.target.value))} />
-        <span className="muted">If your lips move after you're heard, move right; if before, move left.</span>
       </label>
-      <button type="button" className="rz-live-go" disabled={!live || measuring} onClick={autoSync}
-              style={{ marginTop: 10, padding: "8px 14px", fontSize: 13.5 }}
-              title={live ? "Measure the exact delay automatically" : "Go live first"}>
-        {measuring ? "Measuring… (6 s)" : "⟲ Auto-sync (measure the delay for me)"}
-      </button>
+      <p className="rz-sync-small muted">
+        {on ? <>In WhatsApp/Zoom set the microphone to <b>“CABLE Output”</b>.</>
+            : "Your voice arrives together with your AI video."}
+      </p>
       {msg && <p className={/Couldn|isn't installed|try again/.test(msg) ? "error" : "muted"} style={{ marginTop: 8 }}>{msg}</p>}
       {noCable && (
         <div className="rz-cable">
