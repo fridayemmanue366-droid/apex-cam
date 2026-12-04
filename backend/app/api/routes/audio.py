@@ -76,6 +76,87 @@ def status() -> AudioStatus:
     return _status()
 
 
+# --- VB-CABLE one-click install (owner, 2026-12-04) ---------------------------
+# VB-Audio's licensing page allows shipping VB-CABLE "AS IS together with your
+# application (freeware or commercial software)" while the donationware model stays
+# visible (credit www.vb-cable.com, "VB-CABLE is a donationware, all participations
+# are welcome"). We download the OFFICIAL pack from VB-Audio's server, check that
+# the installer carries VB-Audio's valid signature, and open VB-Audio's own setup
+# window (the customer approves Windows' prompt and clicks "Install Driver").
+CABLE_URL = "https://download.vb-audio.com/Download_CABLE/VBCABLE_Driver_Pack46.zip"
+CABLE_SIGNER = "BUREL VINCENT"          # VB-Audio's code-signing certificate holder
+
+
+@router.get("/cable")
+def cable_status(rescan: bool = False) -> dict:
+    """Is the VB-CABLE virtual microphone installed? rescan=true re-reads Windows'
+    audio devices (a cable installed while the engine runs appears without a restart)."""
+    if rescan and not audio_pipeline.stats().running:
+        try:
+            import sounddevice as sd
+            sd._terminate()
+            sd._initialize()
+        except Exception:
+            pass
+    try:
+        return {"installed": audio_pipeline.find_cable_output() is not None}
+    except Exception:
+        return {"installed": False}
+
+
+@router.post("/cable/install")
+def cable_install() -> dict:
+    import ctypes
+    import io
+    import os
+    import platform
+    import subprocess
+    import tempfile
+    import urllib.request
+    import zipfile
+
+    if os.name != "nt":
+        raise HTTPException(400, "VB-CABLE is for Windows")
+    dest = Path(tempfile.gettempdir()) / "RealzTwo-VBCABLE"
+    dest.mkdir(parents=True, exist_ok=True)
+    data = b""
+    for attempt in range(2):                                # one retry for weak internet
+        try:
+            req = urllib.request.Request(CABLE_URL, headers={"User-Agent": "RealzTwoCam"})
+            data = urllib.request.urlopen(req, timeout=60).read()
+            break
+        except Exception as exc:
+            if attempt == 1:
+                raise HTTPException(502, "Couldn't download the audio cable — check your internet and try again.") from exc
+    if len(data) < 200_000:
+        raise HTTPException(502, "The audio cable download looks incomplete — please try again.")
+    with zipfile.ZipFile(io.BytesIO(data)) as z:
+        for m in z.infolist():                              # never write outside the folder
+            name = m.filename.replace("\\", "/")
+            if name.startswith("/") or ".." in name.split("/"):
+                raise HTTPException(502, "Unexpected file in the audio cable download.")
+        z.extractall(dest)
+    exe = dest / ("VBCABLE_Setup_x64.exe" if platform.machine().endswith("64") else "VBCABLE_Setup.exe")
+    if not exe.exists():
+        raise HTTPException(502, "The audio cable installer wasn't found in the download.")
+    # Only open it if it's VB-Audio's genuine, validly signed installer.
+    ps = (f"$s=Get-AuthenticodeSignature -LiteralPath '{exe}'; "
+          "Write-Output ($s.Status.ToString() + '|' + $s.SignerCertificate.Subject)")
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True,
+                             timeout=60, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout.strip()
+    except Exception:
+        out = ""
+    if not (out.startswith("Valid|") and CABLE_SIGNER in out.upper()):
+        log.warning("VB-CABLE signature check failed: %s", out[:200])
+        raise HTTPException(502, "The audio cable installer couldn't be verified, so it wasn't opened. "
+                                 "Please install it from vb-audio.com/Cable instead.")
+    rc = ctypes.windll.shell32.ShellExecuteW(None, "runas", str(exe), None, str(dest), 1)
+    if rc <= 32:
+        return {"started": False, "reason": "declined" if rc == 5 else f"error {rc}"}
+    return {"started": True}
+
+
 @router.post("/start")
 def start(req: AudioStart) -> AudioStatus:
     audio_pipeline.start(req.input_device, req.output_device, low_latency=req.low_latency)

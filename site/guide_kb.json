@@ -155,8 +155,8 @@
     {
       "c": "sync",
       "q": "It says the virtual audio cable isn't installed",
-      "k": "vb cable not installed virtual microphone audio cable missing",
-      "a": "<p>Lip sync uses the free <b>VB-CABLE</b> virtual microphone by VB-Audio (one-time setup):</p><ol><li>Click <b>Get the free audio cable</b> in the app (or go to vb-audio.com/Cable) and download the Windows pack.</li><li>Unzip it, right-click <b>VBCABLE_Setup_x64.exe</b> → <b>Run as administrator</b> → <b>Install Driver</b>.</li><li>Restart your PC, then press <b>Send my voice in sync</b> again.</li></ol>",
+      "k": "vb cable not installed virtual microphone audio cable missing install it for me one click vbcable driver pack",
+      "a": "<p>Lip sync uses the free <b>VB-CABLE</b> virtual microphone by VB-Audio (one-time setup):</p><ol><li>In the yellow box, click <b>Install it for me</b> — Realz Two downloads VB-Audio's official installer and opens it.</li><li>Click <b>Yes</b> on Windows' prompt, then <b>Install Driver</b>.</li><li>Restart your PC, open Realz Two and press <b>Send my voice in sync</b>.</li></ol><p>Prefer to do it yourself? Download <b>VBCABLE_Driver_Pack</b> (the free one — not A+B or C+D) from vb-audio.com/Cable, unzip it, right-click <b>VBCABLE_Setup_x64.exe</b> → <b>Run as administrator</b> → <b>Install Driver</b>. VB-CABLE is a donationware, all participations are welcome.</p>",
       "why": "VB-CABLE is a free virtual microphone made by VB-Audio. Its licence doesn’t allow us to put it inside our installer, so it’s a quick one-time install from their website."
     },
     {

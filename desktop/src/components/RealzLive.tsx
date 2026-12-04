@@ -758,6 +758,39 @@ function LipSync({ model, live, liveRef }: {
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [noCable, setNoCable] = useState(false);   // VB-CABLE missing -> show setup steps
+  const [cableBusy, setCableBusy] = useState(false);
+  const [cableMsg, setCableMsg] = useState<string | null>(null);
+  // One-click VB-CABLE (owner, 2026-12-04): the engine downloads VB-Audio's official
+  // pack, checks VB-Audio's signature and opens VB-Audio's own installer. Older
+  // engines don't have this -> fall back to the website.
+  const installCable = async () => {
+    setCableBusy(true); setCableMsg("Downloading the free audio cable from VB-Audio…");
+    try {
+      const r = await fetch(`${ENGINE}/audio/cable/install`, { method: "POST" });
+      if (r.status === 404) { window.open("https://vb-audio.com/Cable/", "_blank"); setCableMsg(null); return; }
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) { setCableMsg(d.detail || "Couldn't start the installer — please try again."); return; }
+      setCableMsg(d.started
+        ? "VB-Audio's installer is open: click Yes on Windows' prompt, then “Install Driver”. When it says it's done, restart your PC — then press “I installed it — check again”."
+        : "Windows asked for permission and it wasn't allowed. Click “Install it for me” again and choose Yes.");
+    } catch {
+      setCableMsg("Couldn't start the installer — please close and reopen Realz Two, then try again.");
+    } finally {
+      setCableBusy(false);
+    }
+  };
+  const checkCable = async () => {
+    setCableBusy(true);
+    try {
+      const d = await (await fetch(`${ENGINE}/audio/cable?rescan=true`)).json();
+      if (d.installed) { setNoCable(false); setCableMsg(null); setMsg("The audio cable is ready ✓ — press “Send my voice in sync”."); }
+      else setCableMsg("Not found yet. If you just installed it, restart your PC and open Realz Two again.");
+    } catch {
+      setCableMsg("Couldn't check — please close and reopen Realz Two.");
+    } finally {
+      setCableBusy(false);
+    }
+  };
   const [delay, setDelay] = useState<number>(() => {
     try { const v = Number(localStorage.getItem(key)); return v > 0 ? v : SYNC_DEFAULT[model]; } catch { return SYNC_DEFAULT[model]; }
   });
@@ -854,17 +887,28 @@ function LipSync({ model, live, liveRef }: {
         <div className="rz-cable">
           <b>One-time setup: the free virtual audio cable</b>
           <p className="muted" style={{ margin: "4px 0 8px" }}>
-            Lip sync sends your voice through a virtual microphone (VB-CABLE, free, by VB-Audio).
+            Lip sync sends your voice through a virtual microphone: <b>VB-CABLE</b> by VB-Audio.
           </p>
           <ol className="rz-cable-steps">
-            <li>Click <b>Get the free audio cable</b> and download the Windows pack.</li>
-            <li>Unzip it, right-click <b>VBCABLE_Setup_x64.exe</b> → <b>Run as administrator</b> → <b>Install Driver</b>.</li>
-            <li>Restart your PC, open Realz Two and press <b>Send my voice in sync</b> again.</li>
+            <li>Click <b>Install it for me</b> — Realz Two downloads VB-Audio's official installer and opens it.</li>
+            <li>Click <b>Yes</b> on Windows' prompt, then <b>Install Driver</b>.</li>
+            <li>Restart your PC, open Realz Two and press <b>Send my voice in sync</b>.</li>
           </ol>
-          <button type="button" className="rz-live-go" style={{ padding: "8px 14px", fontSize: 13.5 }}
-                  onClick={() => window.open("https://vb-audio.com/Cable/", "_blank")}>
-            Get the free audio cable
-          </button>
+          <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+            <button type="button" className="rz-live-go" style={{ padding: "8px 14px", fontSize: 13.5 }}
+                    disabled={cableBusy} onClick={installCable}>
+              {cableBusy ? "Please wait…" : "Install it for me"}
+            </button>
+            <button type="button" className="pro-linkbtn" style={{ padding: "8px 12px", fontSize: 13 }}
+                    disabled={cableBusy} onClick={checkCable}>
+              I installed it — check again
+            </button>
+          </div>
+          {cableMsg && <p className="muted" style={{ margin: "8px 0 0", fontSize: 13 }}>{cableMsg}</p>}
+          <p className="muted" style={{ margin: "10px 0 0", fontSize: 11.5 }}>
+            VB-CABLE is made by VB-Audio (<a href="https://vb-audio.com/Cable/" onClick={(e) => { e.preventDefault(); window.open("https://vb-audio.com/Cable/", "_blank"); }}>www.vb-cable.com</a>).
+            VB-CABLE is a donationware, all participations are welcome.
+          </p>
         </div>
       )}
     </div>
