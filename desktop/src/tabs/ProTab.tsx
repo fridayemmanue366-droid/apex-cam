@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, getAiCameraIndex, setAiCameraIndex, type CameraInfo, type ProStatus } from "../api/client";
+import NetSignal from "../components/NetSignal";
 import { cloud, getToken, signedIn, type Account, type LicensePricing, type Pkg } from "../api/cloud";
 import { DualPreview } from "../components/DualPreview";
 import { ProAuth } from "../components/ProAuth";
@@ -139,6 +140,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   const [entered, setEntered] = useState(false);
   // V3 is the default engine (owner, 2026-12-02): cheapest for customers, best margin for us.
   const [modelId, setModelId] = useState<string>("rz-v3");
+  const [acctOpen, setAcctOpen] = useState(false);          // header account menu
   // Owner: ONLY the Credits page opens at its top (the shared <main className="content">
   // otherwise keeps the previous page's scroll position).
   useEffect(() => {
@@ -484,7 +486,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
 
   const liveBadge = pro.enabled
     ? <span className="pro-pill live">● LIVE</span>
-    : <span className="pro-pill">Off</span>;
+    : <span className="pro-pill">Not live</span>;
   const model = MODELS.find((m) => m.id === modelId) ?? MODELS[0];
   // V1 (Lucy on fal) retires on the server's v1_end_date (fal removes Lucy
   // 2026-12-27): the card says when, then greys out and the page moves to V2.
@@ -513,36 +515,38 @@ export function ProTab({ onExit }: { onExit: () => void }) {
           />
         )
       )}
-      <div className="pro-hero">
-        <RealzLogoMark size={46} />
-        <div>
-          <h1 className="pro-title">REALZ&nbsp;TWO&nbsp;SERVER</h1>
-          <p className="pro-sub">Cloud studio · pay-per-minute · photorealistic full-cam persona</p>
-          <p className="pro-muted" style={{ margin: "2px 0 0", fontSize: 12 }}>
-            App version: screen v{SCREEN_VERSION} · engine v{engineVersion}
-          </p>
-        </div>
+      {/* Slim header (owner, 2026-12-04): one clean bar instead of a big title + 6 items. */}
+      <div className="pro-hero rz-bar">
+        <RealzLogoMark size={28} />
+        <div className="rz-bar-title">Realz Two Server</div>
         <div className="pro-hero-right">
-          <span className="pro-pill" title={`$${perSec.toFixed(2)}/sec`}>
-            ◈ {clock(secsLeft)}{pro.enabled && pro.live ? " ⏱" : ""}
-          </span>
+          <NetSignal />
+          <button type="button" className="rz-bar-balance" onClick={() => setModelId("credits")}
+                  title="Your balance — click to add credit">
+            ◈ {clock(secsLeft)} <span>left</span>{pro.enabled && pro.live ? " ⏱" : ""}
+          </button>
           {account.licensed ? (
-            <span className="pro-pill ok" title="Your Realz Two output has no watermark">
-              ✓ No watermark
-            </span>
+            <span className="rz-bar-chip ok" title="Your Realz Two output has no watermark">✓ No watermark</span>
           ) : (
-            <button type="button" className="pro-pill" disabled={buyingLicense} onClick={buyLicense}
-                    title="Removes the &quot;Made with AI&quot; label from your video for good, and adds 3 free minutes">
-              {buyingLicense ? "Opening…" : "Remove watermark — $10 once · +3 free min"}
+            <button type="button" className="rz-bar-chip" disabled={buyingLicense} onClick={buyLicense}
+                    title="Removes the &quot;Made with AI&quot; label from your video for good ($10 once) and adds 3 free minutes">
+              {buyingLicense ? "Opening…" : "Remove watermark"}
             </button>
           )}
-          {liveBadge}
-          <span className="pro-account">
-            <span className="pro-muted">{account.email}</span>
-            <button type="button" className="pro-linkbtn"
-                    onClick={() => { cloud.logout(); setAccount(null); }}>Sign out</button>
+          <span className="rz-bar-acct">
+            <button type="button" className="rz-bar-avatar" onClick={() => setAcctOpen((v) => !v)}
+                    title={account.email} aria-label="Account">
+              {(account.email || "?").slice(0, 1).toUpperCase()}
+            </button>
+            {acctOpen && (
+              <span className="rz-bar-menu" onMouseLeave={() => setAcctOpen(false)}>
+                <span className="pro-muted">{account.email}</span>
+                <button type="button" className="pro-linkbtn"
+                        onClick={() => { setAcctOpen(false); cloud.logout(); setAccount(null); }}>Sign out</button>
+              </span>
+            )}
           </span>
-          <button type="button" className="pro-linkbtn pro-exit" onClick={onExit}>← Realz Two</button>
+          <button type="button" className="rz-bar-back" onClick={onExit} title="Back to the Realz Two home screen">← Home</button>
         </div>
       </div>
       {licenseErr && <p className="error" style={{ margin: "0 24px" }}>{licenseErr}</p>}
@@ -577,6 +581,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
                   onClick={() => setModelId("credits")}>
             <span className="pro-nav-ic">◈</span>Credits
           </button>
+          <div className="rz-rail-ver">App v{SCREEN_VERSION} · engine v{engineVersion}</div>
         </nav>
 
         <div className="pro-page">
@@ -615,18 +620,12 @@ export function ProTab({ onExit }: { onExit: () => void }) {
                     <p className="pro-muted">{engineTag(model)}</p>
                   </div>
                 </div>
-                <span className="pro-pill ok">
-                  {model.id === "lucy-realtime" && v1Ends ? `Available until ${v1Ends}` : "Available now"}
-                </span>
                 {model.id === "lucy-realtime" && (
-                  <span className="pro-pill rz-hot-pill" title="V1 is being worked on">
-                    Temporarily under maintenance — it may not connect right now
-                  </span>
-                )}
-                {model.id === "lucy-realtime" && (
-                  <span className="pro-pill" title="Charged per second while actually streaming">
-                    ${perSec.toFixed(2)}/sec · ${(perSec * 60).toFixed(2)}/min
-                  </span>
+                  <div className="rz-v1-meta">
+                    <span title="Charged per second while live">${(perSec * 60).toFixed(2)}/min</span>
+                    <span>{v1Ends ? `Available until ${v1Ends}` : "Available now"}</span>
+                    <span className="rz-v1-warn" title="V1 is being worked on">⚠ Under maintenance — it may not connect right now</span>
+                  </div>
                 )}
                 {model.id === "lucy-image" && (
                   <span className="pro-pill" title="Charged once per successful generation">

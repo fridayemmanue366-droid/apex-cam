@@ -621,92 +621,94 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       </div>
 
       <div className="rz-live-grid">
-        <div className="rz-live-panel">
-          <div className="rz-live-label">Reference photo — who you become</div>
-          <div className="rz-live-ref" onClick={() => phase === "idle" && picker.current?.click()}>
-            {refUrl ? <img src={refUrl} alt="" /> : <span>＋ Choose a photo</span>}
-          </div>
-          <SafeSharePicker ref={picker} kind="image" onPick={pickRef} />
-          <p className="muted">A clear, front-facing photo with a plain background works best.</p>
-
-          {model === "v2" && (
-            <div style={{ marginTop: 16 }}>
-              <div className="rz-live-label">Picture quality</div>
-              <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
-                {(["auto", "720p", "540p"] as const).map((r) => (
-                  <button key={r} type="button" disabled={phase !== "idle"}
-                          className={v2Res === r ? "rz-live-go" : "pro-linkbtn"}
-                          style={{ padding: "6px 14px", fontSize: 13 }}
-                          onClick={() => { setV2Res(r); try { localStorage.setItem("realz.v2res.auto", r); } catch { /* */ } }}>
-                    {r === "auto" ? "Auto (recommended)" : r === "720p" ? "720p (sharper)" : "540p (lighter)"}
-                  </button>
-                ))}
+        <div className="rz-live-panel rz-steps">
+          {/* ① Who you become */}
+          <div className="rz-step">
+            <div className="rz-step-head"><span className="rz-step-n">1</span>Choose who you become</div>
+            <div className="rz-ref-row">
+              <div className="rz-live-ref rz-ref-small" onClick={() => phase === "idle" && picker.current?.click()}>
+                {refUrl ? <img src={refUrl} alt="" /> : <span>＋ Photo</span>}
               </div>
-              <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
-                Auto uses 720p, or 540p when your internet is weak. Choose before GO LIVE; same price.
-              </p>
+              <div>
+                <button type="button" className="pro-linkbtn" disabled={phase !== "idle"} onClick={() => picker.current?.click()}>
+                  {refUrl ? "Change photo" : "Choose a photo"}
+                </button>
+                <p className="muted rz-hint">A clear, front-facing photo with a plain background works best.</p>
+              </div>
             </div>
-          )}
+            <SafeSharePicker ref={picker} kind="image" onPick={pickRef} />
+          </div>
 
-          {model === "v3" && (
-            <>
-              <div className="rz-live-label" style={{ marginTop: 18 }}>Instruction (optional)</div>
-              <input className="rz-live-input" value={prompt} disabled={phase !== "idle"}
-                     onChange={(e) => setPrompt(e.target.value)} placeholder={DEFAULT_PROMPT} />
-              <div className="rz-live-label" style={{ marginTop: 18 }}>Picture quality</div>
-              <div style={{ display: "flex", gap: 8, marginTop: 6, flexWrap: "wrap" }}>
-                {(["auto", "720p", "540p", "480p"] as const).map((r) => (
-                  <button key={r} type="button" disabled={phase !== "idle"}
-                          className={v3Res === r ? "rz-live-go" : "pro-linkbtn"}
-                          style={{ padding: "6px 14px", fontSize: 13 }}
-                          onClick={() => { setV3Res(r); try { localStorage.setItem("realz.v3res", r); } catch { /* */ } }}>
-                    {r === "auto" ? "Auto (recommended)" : r === "720p" ? "720p (sharpest)" : r === "540p" ? "540p" : "480p (lightest)"}
-                  </button>
-                ))}
+          {/* ② Settings — simple defaults, everything optional */}
+          <div className="rz-step">
+            <div className="rz-step-head"><span className="rz-step-n">2</span>Settings <span className="rz-step-opt">(optional)</span></div>
+            <div className="rz-setting">
+              <div className="rz-setting-label">Picture quality</div>
+              <div className="rz-seg">
+                {(model === "v2" ? (["auto", "720p", "540p"] as const) : (["auto", "720p", "540p", "480p"] as const)).map((r) => {
+                  const cur = model === "v2" ? v2Res : v3Res;
+                  return (
+                    <button key={r} type="button" disabled={phase !== "idle"} className={cur === r ? "on" : ""}
+                            onClick={() => {
+                              if (model === "v2") { setV2Res(r as V2Res); try { localStorage.setItem("realz.v2res.auto", r); } catch { /* */ } }
+                              else { setV3Res(r as V3Res); try { localStorage.setItem("realz.v3res", r); } catch { /* */ } }
+                            }}>
+                      {r === "auto" ? "Auto ✓" : r}
+                    </button>
+                  );
+                })}
               </div>
-              <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
-                Auto picks 480p, 540p or 720p for your internet and PC. 720p needs strong internet and a strong PC. Same price.
-              </p>
-              <div className="rz-live-label" style={{ marginTop: 18 }}>Low-light boost</div>
-              <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
-                {([true, false] as const).map((on) => (
-                  <button key={String(on)} type="button" disabled={phase !== "idle"}
-                          className={boost === on ? "rz-live-go" : "pro-linkbtn"}
-                          style={{ padding: "6px 14px", fontSize: 13 }}
-                          onClick={() => { setBoost(on); try { localStorage.setItem("realz.v3boost2", on ? "on" : "off"); } catch { /* */ } }}>
-                    {on ? "On (recommended)" : "Off"}
-                  </button>
-                ))}
+              <p className="muted rz-hint">Auto picks the best size for your internet and PC. Same price for all.</p>
+            </div>
+            {model === "v3" && (
+              <div className="rz-setting rz-switch-row">
+                <div>
+                  <div className="rz-setting-label">Low-light boost</div>
+                  <p className="muted rz-hint">
+                    {phase === "live" && boost && boostGain !== null
+                      ? (boostGain < 1.04 ? "Your light is good — no boost needed right now."
+                                          : `Brightening your camera ×${boostGain.toFixed(2)} so V3 sees you clearly.`)
+                      : "Brightens a dim room so V3 sees you clearly."}
+                  </p>
+                </div>
+                <button type="button" role="switch" aria-checked={boost} disabled={phase !== "idle"}
+                        className={boost ? "rz-switch on" : "rz-switch"}
+                        onClick={() => { const v = !boost; setBoost(v); try { localStorage.setItem("realz.v3boost2", v ? "on" : "off"); } catch { /* */ } }}>
+                  <span />
+                </button>
               </div>
-              <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
-                {phase === "live" && boost && boostGain !== null
-                  ? (boostGain < 1.04 ? "Your light is good — no boost needed right now."
-                                      : `Brightening your camera ×${boostGain.toFixed(2)} so V3 sees you clearly.`)
-                  : "V3 needs good light. In a dim room this brightens your camera before V3 sees it."}
-              </p>
-            </>
-          )}
+            )}
+            {model === "v3" && (
+              <details className="rz-more">
+                <summary>More options</summary>
+                <div className="rz-setting-label" style={{ marginTop: 8 }}>Instruction for V3</div>
+                <input className="rz-live-input" value={prompt} disabled={phase !== "idle"}
+                       onChange={(e) => setPrompt(e.target.value)} placeholder={DEFAULT_PROMPT} />
+              </details>
+            )}
+          </div>
 
-          <div style={{ marginTop: 22 }}>
+          {/* ③ Go live */}
+          <div className="rz-step">
+            <div className="rz-step-head"><span className="rz-step-n">3</span>Go live</div>
             {phase === "idle" || phase === "starting" ? (
-              <button type="button" className="rz-live-go" disabled={phase === "starting"} onClick={() => void goLive()}>
+              <button type="button" className="rz-live-go rz-go-big" disabled={phase === "starting"} onClick={() => void goLive()}>
                 {phase === "starting" ? (status || "Starting…") : "✦ GO LIVE"}
               </button>
             ) : (
-              <button type="button" className="rz-live-stop" disabled={phase === "stopping"}
+              <button type="button" className="rz-live-stop rz-go-big" disabled={phase === "stopping"}
                       onClick={() => { setNetTip(null); void stopRef.current?.(); }}>
                 {phase === "stopping" ? "Stopping…" : "■ Stop"}
               </button>
             )}
+            {err && <p className="error" style={{ marginTop: 10 }}>{err}</p>}
+            <p className="muted rz-hint" style={{ marginTop: 10 }}>
+              {DIRECT
+                ? <>Then pick <b>“Realz Two Cam”</b> as the camera in WhatsApp, Zoom, Meet, OBS or TikTok Live.</>
+                : <>Then pick <b>“Realz Two Cam”</b> in Zoom, Meet, OBS or TikTok Live. For WhatsApp, choose it inside YouCam, then pick YouCam in WhatsApp.</>}
+              {" "}You pay only while live — from GO LIVE until Stop.
+            </p>
           </div>
-          {err && <p className="error" style={{ marginTop: 12 }}>{err}</p>}
-          <p className="muted" style={{ marginTop: 12 }}>
-            Billing starts when you press GO LIVE and stops when you press Stop. Your output goes to the
-            {DIRECT
-              ? <>virtual camera — pick “Realz Two Cam” in WhatsApp, Zoom, Google Meet, OBS, TikTok Live and more.</>
-              : <>virtual camera — pick “Realz Two Cam” (called “Apex Cam” on older installs) in Zoom, Google Meet, OBS, TikTok Live
-                and more. For WhatsApp Desktop, choose Realz Two Cam inside YouCam, then pick YouCam in WhatsApp.</>}
-          </p>
         </div>
 
         <div className="rz-live-right">
@@ -715,39 +717,36 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
                 stopped while hidden). Call mode = fewer pictures per second only. */}
             <div ref={mountRef} className="rz-live-mount" />
             {phase !== "live" && <div className="rz-live-placeholder">{status || "Your live result appears here"}</div>}
-
           </div>
-          {phase === "live" && (
-            <p className="muted" style={{ margin: 0, fontSize: 12.5 }}>
-              Call lagging?{" "}
-              <button type="button" className="pro-linkbtn" style={{ fontSize: 12.5, padding: 0 }}
-                      disabled={perf === "measuring"} onClick={() => void sendPerfReport()}>
-                {perf === "measuring" ? "Measuring your PC for 20 seconds — keep your call going…"
-                  : perf === "sent" ? "Report sent ✓ — thank you" : perf === "failed" ? "Couldn't send — try again"
-                  : "Send a performance report"}
-              </button>{" "}
-              <span style={{ opacity: 0.75 }}>(only PC numbers and program names — no video, audio or personal data)</span>
-            </p>
-          )}
+          {/* One tip at a time (most important first) */}
+          {(() => {
+            const tip = phase === "live" && loadTip ? loadTip
+              : phase !== "idle" && netTip ? netTip
+              : phase === "live" && startTip ? "Tip: for the smoothest WhatsApp call, close apps you don't need — like ChatGPT, Chrome or other browsers."
+              : null;
+            return tip ? <p className="muted rz-load-tip">{tip}</p> : null;
+          })()}
+          {/* Lip sync sits right under the result so customers needn't scroll (owner, 2026-12-01).
+              Self-contained component: reuse it as-is for V1 later. */}
+          {DIRECT && <LipSync model={model} live={phase === "live"} liveRef={liveRef} />}
           {phase !== "idle" && (
-            <p className="muted" style={{ margin: 0, fontSize: 12 }}>
-              {autoPerf
-                ? "To keep improving call smoothness, Realz Two sends a short performance report (numbers only) after each live session."
-                : "Automatic performance reports are off."}{" "}
-              <button type="button" className="pro-linkbtn" style={{ fontSize: 12, padding: 0 }}
+            <p className="muted rz-footnote">
+              {phase === "live" && (
+                <>
+                  <button type="button" className="pro-linkbtn" disabled={perf === "measuring"} onClick={() => void sendPerfReport()}>
+                    {perf === "measuring" ? "Measuring your PC (20 s) — keep your call going…"
+                      : perf === "sent" ? "Report sent ✓ — thank you" : perf === "failed" ? "Couldn't send — try again"
+                      : "Call lagging? Send a report"}
+                  </button>{" · "}
+                </>
+              )}
+              {autoPerf ? "A short performance report (numbers only) is sent after each session." : "Automatic reports are off."}{" "}
+              <button type="button" className="pro-linkbtn"
                       onClick={() => { const v = !autoPerf; setAutoPerf(v); try { localStorage.setItem("realz.autoperf", v ? "on" : "off"); } catch { /* */ } }}>
                 {autoPerf ? "Turn off" : "Turn on"}
               </button>
             </p>
           )}
-          {phase === "live" && loadTip && <p className="muted rz-load-tip">{loadTip}</p>}
-          {phase !== "idle" && netTip && <p className="muted rz-load-tip">{netTip}</p>}
-          {phase === "live" && startTip && !loadTip && (
-            <p className="muted rz-load-tip">Tip: for the smoothest WhatsApp call, close apps you don't need — like ChatGPT, Chrome or other browsers.</p>
-          )}
-          {/* Lip sync sits right under the result so customers needn't scroll (owner, 2026-12-01).
-              Self-contained component: reuse it as-is for V1 later. */}
-          {DIRECT && <LipSync model={model} live={phase === "live"} liveRef={liveRef} />}
         </div>
       </div>
     </div>

@@ -1006,3 +1006,83 @@ button.pro-pill:disabled { opacity: 0.6; cursor: default; }
 .rzc-alt { color: #a4adbd; font-size: 13px; margin-top: 8px !important; }
 /* Call mode: our preview paused while the customer is in WhatsApp/Zoom (2026-12-04). */
 .rz-callmode > * { visibility: hidden; }
+
+/* V2/V3 page — simple 3-step layout (owner, 2026-12-04) */
+.rz-steps { display: flex; flex-direction: column; gap: 0; padding: 0; }
+.rz-step { padding: 16px 18px; border-bottom: 1px solid rgba(255, 255, 255, 0.07); }
+.rz-step:last-child { border-bottom: 0; }
+.rz-step-head { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; margin-bottom: 10px; }
+.rz-step-n { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: #2f6bff; color: #fff; font-size: 13px; font-weight: 800; flex: none; }
+.rz-step-opt { color: #8a93a6; font-weight: 500; font-size: 13px; }
+.rz-ref-row { display: flex; gap: 14px; align-items: center; }
+.rz-ref-small { width: 96px; height: 96px; flex: none; margin: 0; }
+.rz-hint { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; }
+.rz-setting { margin-top: 4px; }
+.rz-setting + .rz-setting { margin-top: 14px; }
+.rz-setting-label { font-size: 13px; font-weight: 600; color: #dfe6f2; }
+.rz-seg { display: inline-flex; margin-top: 6px; background: #0d1220; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 10px; padding: 3px; gap: 2px; flex-wrap: wrap; }
+.rz-seg button { border: 0; background: transparent; color: #b8c2d6; padding: 6px 12px; border-radius: 8px; font-size: 13px; cursor: pointer; font-weight: 600; }
+.rz-seg button.on { background: #2f6bff; color: #fff; }
+.rz-seg button:disabled { cursor: default; opacity: 0.7; }
+.rz-switch-row { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+.rz-switch { flex: none; width: 46px; height: 26px; border-radius: 999px; border: 0; background: #39425a; position: relative; cursor: pointer; transition: background 0.15s; }
+.rz-switch span { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fff; transition: left 0.15s; }
+.rz-switch.on { background: #35c46a; }
+.rz-switch.on span { left: 23px; }
+.rz-switch:disabled { opacity: 0.6; cursor: default; }
+.rz-more { margin-top: 12px; }
+.rz-more summary { cursor: pointer; color: #8fb4ff; font-size: 13px; }
+.rz-go-big { width: 100%; padding: 14px 18px !important; font-size: 16px !important; }
+.rz-netcheck { margin-top: 10px; }
+.rz-netcheck-result { margin: 6px 0 0; padding: 8px 12px; border-radius: 10px; font-size: 13px; line-height: 1.45; }
+.rz-netcheck-result.great { background: rgba(53, 196, 106, 0.12); color: #7fe0a3; }
+.rz-netcheck-result.ok { background: rgba(47, 107, 255, 0.12); color: #a9c4ff; }
+.rz-netcheck-result.weak, .rz-netcheck-result.offline { background: rgba(255, 196, 0, 0.1); color: #f3d77a; }
+.rz-footnote { margin: 0; font-size: 12px; }
+.rz-footnote .pro-linkbtn { font-size: 12px; padding: 0; }
+
+/* Slim header bar (owner, 2026-12-04) */
+.rz-bar { gap: 10px; margin: 0 0 14px; padding: 10px 24px; border-bottom: 1px solid rgba(255,255,255,0.07); flex-wrap: wrap; }
+.rz-bar-title { font-weight: 700; font-size: 16px; letter-spacing: 0.3px; }
+.rz-bar .pro-hero-right { gap: 8px; flex-wrap: wrap; }
+.rz-bar-balance { background: rgba(47,107,255,0.16); color: #cfe0ff; border: 1px solid rgba(47,107,255,0.45);
+  border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 13px; cursor: pointer; }
+.rz-bar-balance span { font-weight: 400; opacity: 0.75; }
+.rz-bar-balance:hover { background: rgba(47,107,255,0.28); }
+.rz-bar-chip { background: rgba(255,255,255,0.06); color: #dde3f0; border: 1px solid rgba(255,255,255,0.14);
+  border-radius: 999px; padding: 6px 12px; font-size: 12.5px; cursor: pointer; }
+.rz-bar-chip.ok { color: #7fe0a3; border-color: rgba(53,196,106,0.4); cursor: default; }
+.rz-bar-chip:hover:not(.ok):not(:disabled) { background: rgba(255,255,255,0.12); }
+.rz-bar-acct { position: relative; }
+.rz-bar-avatar { width: 32px; height: 32px; border-radius: 50%; border: none; cursor: pointer; font-weight: 700;
+  background: linear-gradient(135deg, #2f6bff, #8a4dff); color: #fff; }
+.rz-bar-menu { position: absolute; right: 0; top: 40px; z-index: 50; display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 14px; min-width: 220px; background: #161a24; border: 1px solid rgba(255,255,255,0.12);
+  border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.45); font-size: 13px; }
+.rz-bar-back { background: none; border: none; color: #8fb4ff; cursor: pointer; font-size: 13px; padding: 6px 4px; }
+.rz-rail-ver { margin-top: auto; padding: 14px 10px 4px; font-size: 11px; color: rgba(255,255,255,0.35); }
+
+/* Always-on signal (CODM style) */
+.rz-sig-wrap { position: relative; }
+.rz-sig { display: inline-flex; align-items: flex-end; gap: 6px; background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.12); border-radius: 999px; padding: 5px 11px; cursor: pointer; font-size: 12.5px; }
+.rz-sig-bars { display: inline-flex; align-items: flex-end; gap: 2px; height: 15px; }
+.rz-sig-bars i { width: 3px; border-radius: 1px; background: rgba(255,255,255,0.18); }
+.rz-sig.good .rz-sig-bars i.on { background: #35c46a; }
+.rz-sig.mid .rz-sig-bars i.on { background: #f3c443; }
+.rz-sig.bad .rz-sig-bars i.on { background: #ef5b5b; }
+.rz-sig.good .rz-sig-ms { color: #7fe0a3; }
+.rz-sig.mid .rz-sig-ms { color: #f3d77a; }
+.rz-sig.bad .rz-sig-ms { color: #ff9a9a; }
+.rz-sig-ms { font-variant-numeric: tabular-nums; font-weight: 600; line-height: 1; }
+.rz-sig-pop { position: absolute; right: 0; top: 38px; z-index: 50; width: 300px; display: flex; flex-direction: column;
+  gap: 10px; padding: 14px; background: #161a24; border: 1px solid rgba(255,255,255,0.12); border-radius: 12px;
+  box-shadow: 0 10px 30px rgba(0,0,0,0.45); font-size: 13px; line-height: 1.45; }
+.rz-sig-pop .pro-muted { font-size: 12px; }
+.rz-sig-pop .rz-netcheck-result { margin: 0; display: block; }
+.rz-sig-pop .pro-linkbtn { align-self: flex-end; }
+
+/* V1: one clean line instead of 3 pills */
+.rz-v1-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; font-size: 13px; color: rgba(255,255,255,0.7); margin: 4px 0 10px; }
+.rz-v1-meta > span + span::before { content: "·"; margin-right: 14px; opacity: 0.5; }
+.rz-v1-meta .rz-v1-warn { color: #f3c443; }

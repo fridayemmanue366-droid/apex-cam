@@ -198,3 +198,42 @@ def system_spec() -> dict:
             spec = {}
     _SPEC_CACHE = spec
     return spec
+
+
+@router.post("/system/net-test")
+def net_test() -> dict:
+    """"Check my internet" (owner, 2026-12-04): ~1 MB down, ~300 KB up and 3 quick
+    round trips to a fast public speed-test server, so customers know BEFORE going live
+    whether their connection can carry live AI video + a call. Plain-language verdict."""
+    import os
+    import time
+    import urllib.request
+
+    base = "https://speed.cloudflare.com"
+    ua = {"User-Agent": "RealzTwoCam"}
+    out: dict = {}
+    try:
+        pings = []
+        for _ in range(3):
+            t = time.perf_counter()
+            urllib.request.urlopen(urllib.request.Request(f"{base}/__down?bytes=0", headers=ua), timeout=10).read()
+            pings.append((time.perf_counter() - t) * 1000)
+        out["ping_ms"] = round(min(pings))
+        t = time.perf_counter()
+        n = len(urllib.request.urlopen(urllib.request.Request(f"{base}/__down?bytes=1000000", headers=ua), timeout=30).read())
+        out["down_mbps"] = round(n * 8 / (time.perf_counter() - t) / 1e6, 2)
+        body = os.urandom(300_000)
+        t = time.perf_counter()
+        urllib.request.urlopen(urllib.request.Request(f"{base}/__up", data=body, method="POST", headers=ua), timeout=30).read()
+        out["up_mbps"] = round(len(body) * 8 / (time.perf_counter() - t) / 1e6, 2)
+    except Exception:
+        return {"ok": False, "verdict": "offline", "message": "Couldn't reach the internet — check your connection and try again."}
+    d, u, p = out["down_mbps"], out["up_mbps"], out["ping_ms"]
+    if d >= 4 and u >= 2 and p < 150:
+        v, msg = "great", "Great — your internet is ready for live AI video and WhatsApp calls."
+    elif d >= 2 and u >= 1.2 and p < 350:
+        v, msg = "ok", "Good enough — Auto quality will keep your call smooth. A faster connection will look even better."
+    else:
+        v, msg = "weak", ("Weak — the AI video will be slower in calls. Wi-Fi or strong 4G/5G (near a window) helps a lot. "
+                          "Realz Two will use its lighter mode automatically.")
+    return {"ok": True, "verdict": v, "message": msg, **out}
