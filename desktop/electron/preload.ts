@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld("apexcam", {
   platform: process.platform,
   // Installer generation. Absent on installs before 2.1 -> the app shows a
   // "New version available" notice there (see UpdateBanner).
-  build: "2.1",
+  build: "2.3",
 });
 
 // Realz Two Cam (Windows 11 camera WhatsApp can see): the V2/V3 page sends small
@@ -17,7 +17,11 @@ contextBridge.exposeInMainWorld("apexcam", {
 // the classic path (engine + Unity Capture camera), exactly as before.
 if (ipcRenderer.sendSync("rzcam-ready") === true) {
   contextBridge.exposeInMainWorld("rzCam", {
-    frame: (buf: ArrayBuffer, w: number, h: number) => ipcRenderer.send("rzcam-frame", buf, w, h),
+    frame: (buf: ArrayBuffer, w: number, h: number, fmt?: number) => ipcRenderer.send("rzcam-frame", buf, w, h, fmt === 1 ? 1 : 0),
+    // 2.3+ camera: { rgba: takes RGBA directly, reader: signals when an app is using it }.
+    caps: ipcRenderer.sendSync("rzcam-caps") as { rgba: boolean; reader: boolean },
+    // ms since an app (WhatsApp, Zoom...) last pulled a picture from "Realz Two Cam".
+    readerAge: () => ipcRenderer.sendSync("rzcam-reader") as number,
     // Live on/off -> the main process lowers Realz Two's priority + watches PC load.
     live: (on: boolean) => ipcRenderer.send("rzcam-live", on === true),
     // PC load reports while live: { busy, lowMem, cpu, freeMb }. Returns an unsubscribe.

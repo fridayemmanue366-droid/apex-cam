@@ -38,7 +38,9 @@ const HAS_INSERTABLE = typeof W.MediaStreamTrackGenerator === "function"
 // BGRA frames of the result to "Realz Two Cam". Older installs keep the old path.
 type PcLoad = { busy: boolean; lowMem: boolean; cpu: number; freeMb: number };
 const RZCAM = (window as unknown as { rzCam?: {
-  frame: (b: ArrayBuffer, w: number, h: number) => void;
+  frame: (b: ArrayBuffer, w: number, h: number, fmt?: number) => void;
+  caps?: { rgba: boolean; reader: boolean };          // installer 2.3+
+  readerAge?: () => number;                           // installer 2.3+
   live?: (on: boolean) => void;                                  // installer 2.1+
   onLoad?: (cb: (d: PcLoad) => void) => () => void;
 } }).rzCam;
@@ -254,6 +256,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
     let stopped = false;
     let pcBusy = false;                                   // set by the PC load guard (DIRECT)
     let away = false;                                     // call mode: Realz Two isn't in front
+    let camPaused = false;                                // 2.3+: no app is using Realz Two Cam -> no pictures sent
     const stop = async () => {
       if (stopped) return;
       stopped = true;
@@ -337,7 +340,10 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         if (d.type === "raw" || d.type === "frame") lastFrameAt = performance.now();
         if (d.type === "stopped") { setErr("Your credit ran out."); void stop(); }
         else if (d.type === "frame" && d.buf && ws && ws.readyState === WebSocket.OPEN) ws.send(d.buf);
-        else if (d.type === "raw" && d.buf && RZCAM) RZCAM.frame(d.buf, CAM_W, CAM_H);
+        else if (d.type === "raw" && d.buf && RZCAM) {
+          RZCAM.frame(d.buf, CAM_W, CAM_H, (d as { fmt?: number }).fmt);   // copied to the main process
+          worker.postMessage({ type: "giveback", buf: d.buf }, [d.buf]);   // reuse the buffer
+        }
       };
       worker.postMessage({ type: "tick", url: CLOUD, token: getToken() ?? "", sessionId: sid });
 
@@ -412,7 +418,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           const mine = outTrack.clone();            // the on-screen preview keeps the original
           cleanups.push(() => mine.stop());
           const proc = new W.MediaStreamTrackProcessor({ track: mine, maxBufferSize: 2 });
-          if (DIRECT) worker.postMessage({ type: "rawpump", readable: proc.readable, w: CAM_W, h: CAM_H, fps: CAM_FPS },
+          if (DIRECT) worker.postMessage({ type: "rawpump", readable: proc.readable, w: CAM_W, h: CAM_H, fps: CAM_FPS, rgbaOk: !!RZCAM?.caps?.rgba },
                                          [proc.readable]);
           else worker.postMessage({ type: "pump", readable: proc.readable, w: OUT_W, h: OUT_H, fps: FPS },
                                   [proc.readable]);
@@ -468,6 +474,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       if (pumping) {
         const wd = setInterval(() => {
           if (stopped || !lastFrameAt) return;
+          if (camPaused) { lastFrameAt = performance.now(); return; }   // nobody watching: nothing to check
           const gap = performance.now() - lastFrameAt;
           if (gap < 4000) { setNetTip(lighter || ultra ? WEAK_MSG : null); return; }
           setNetTip(navigator.onLine
@@ -482,14 +489,19 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       if (DIRECT && pumping) {
         let keepPreview = false;          // set if pausing the preview ever stops the AI video
         let guardT: ReturnType<typeof setTimeout> | undefined;
+        // 2.3+ camera says exactly when an app is using it; older ones: guess from focus.
+        const hasReader = !!RZCAM?.caps?.reader && typeof RZCAM?.readerAge === "function";
         const apply = () => {
-          away = document.hidden || !document.hasFocus();
+          const unfocused = document.hidden || !document.hasFocus();
+          const reading = hasReader ? RZCAM!.readerAge!() < 2500 : true;
+          if (hasReader && camPaused !== !reading) { camPaused = !reading; worker.postMessage({ type: "pause", paused: camPaused }); }
+          away = reading && unfocused;
           setCallMode(away && !keepPreview);
           worker.postMessage({ type: "fps", fps: pcBusy ? fpsBusy : away ? fpsCall : fpsNormal });
           // Self-check: with the preview paused, AI pictures must keep reaching the
           // camera. If they stop within ~4 s, show the preview again for this session.
           if (guardT) clearTimeout(guardT);
-          if (away && !keepPreview) {
+          if (away && !keepPreview && !camPaused) {
             const before = lastFrameAt;
             guardT = setTimeout(() => {
               if (!stopped && away && lastFrameAt === before) { keepPreview = true; setCallMode(false); }
@@ -500,6 +512,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         window.addEventListener("blur", apply);
         window.addEventListener("focus", apply);
         document.addEventListener("visibilitychange", apply);
+        if (hasReader) { const rt = setInterval(apply, 1000); cleanups.push(() => clearInterval(rt)); }
         cleanups.push(() => {
           window.removeEventListener("blur", apply);
           window.removeEventListener("focus", apply);

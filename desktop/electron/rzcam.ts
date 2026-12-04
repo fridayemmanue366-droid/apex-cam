@@ -45,16 +45,17 @@ function open(): boolean {
   }
 }
 
-function writeFrame(pixels: Buffer, w: number, h: number): void {
+function writeFrame(pixels: Buffer, w: number, h: number, fmt = 0): void {
   if (!open() || fd === null) return;
   const u64 = Buffer.alloc(8);
   seq += 1;                                         // odd = writing
   u64.writeBigUInt64LE(BigInt(seq));
   fs.writeSync(fd, u64, 0, 8, 24);
-  const head = Buffer.alloc(20);
+  const head = Buffer.alloc(24);
   head.writeUInt32LE(MAGIC, 0); head.writeUInt32LE(1, 4);
   head.writeUInt32LE(w, 8); head.writeUInt32LE(h, 12); head.writeUInt32LE(w * 4, 16);
-  fs.writeSync(fd, head, 0, 20, 0);
+  head.writeUInt32LE(fmt === 1 ? 1 : 0, 20);            // 2.3+ camera: 1 = RGBA (no conversion)
+  fs.writeSync(fd, head, 0, 24, 0);
   fs.writeSync(fd, pixels, 0, w * h * 4, HEADER);
   const t = Buffer.alloc(8);
   t.writeBigUInt64LE(BigInt(Date.now()));
@@ -141,16 +142,36 @@ export function registerRzCam(): void {
     try { if (on === true) startGuard(e.sender); else stopGuard(); } catch { /* never break live */ }
   });
   app.on("before-quit", () => { try { stopGuard(); } catch { /* */ } });
+  // 2.3+ camera abilities, from caps.txt next to the installed camera ("rgba reader").
+  ipcMain.on("rzcam-caps", (e) => {
+    let caps = { rgba: false, reader: false };
+    try {
+      const dir = fs.readFileSync(path.join(DIR, "vcam-mode.txt"), "utf8").trim().split("|")[1]?.trim();
+      const t = dir ? fs.readFileSync(path.join(dir, "caps.txt"), "utf8") : "";
+      caps = { rgba: /\brgba\b/.test(t), reader: /\breader\b/.test(t) };
+    } catch { /* older camera: no caps file */ }
+    e.returnValue = caps;
+  });
+  // How long ago an app (WhatsApp, Zoom...) last pulled a picture from Realz Two Cam.
+  const HB = path.join(DIR, "reader.bin");
+  const hb = Buffer.alloc(8);
+  ipcMain.on("rzcam-reader", (e) => {
+    try {
+      const fdr = fs.openSync(HB, "r");
+      try { fs.readSync(fdr, hb, 0, 8, 0); } finally { fs.closeSync(fdr); }
+      e.returnValue = Math.max(0, Date.now() - Number(hb.readBigUInt64LE(0)));
+    } catch { e.returnValue = 1e12; }
+  });
   ipcMain.on("rzcam-ready", (e) => {
     if (ready === null) ready = cameraReady();
     e.returnValue = ready;
   });
-  ipcMain.on("rzcam-frame", (_e, data: ArrayBuffer | Uint8Array, w: number, h: number) => {
+  ipcMain.on("rzcam-frame", (_e, data: ArrayBuffer | Uint8Array, w: number, h: number, fmt?: number) => {
     try {
       if (!Number.isInteger(w) || !Number.isInteger(h) || w <= 0 || h <= 0 || w > MAX_W || h > MAX_H) return;
       const buf = Buffer.from(data instanceof ArrayBuffer ? new Uint8Array(data) : data);
       if (buf.length !== w * h * 4) return;
-      writeFrame(buf, w, h);
+      writeFrame(buf, w, h, fmt === 1 ? 1 : 0);
     } catch { /* ignore a bad frame */ }
   });
 }

@@ -5,7 +5,7 @@
 ; Build it: build-installer.ps1  (installs Inno Setup if needed, then compiles this)
 
 #define AppName "Realz Two Cam"
-#define AppVer  "2.2"
+#define AppVer  "2.3"
 #define AppExe  "ApexCam.exe"
 
 [Setup]

@@ -193,12 +193,17 @@ if not exist "mf\RealzTwoCamSource.dll" goto classic
 set RZ=%ProgramData%\RealzTwoCam
 rem A NEW folder per camera build: Windows may keep an older camera file open,
 rem so never overwrite in place.
-set DEST=%RZ%\vcam\2.1.1
+set DEST=%RZ%\vcam\2.3
 if not exist "%DEST%" mkdir "%DEST%"
 copy /y "mf\RealzTwoCamSource.dll" "%DEST%\" >nul
 copy /y "mf\RealzTwoCam.exe" "%DEST%\" >nul
 copy /y "mf\LICENSE-VCamSample-MIT.txt" "%DEST%\" >nul
 icacls "%RZ%" /grant *S-1-1-0:(OI)(CI)R >nul 2>&1
+rem 2.3: the camera (inside Windows' camera service) writes "an app is using me" into
+rem reader.bin, so it must be allowed to write that one file. caps.txt = its abilities.
+if not exist "%RZ%\reader.bin" fsutil file createnew "%RZ%\reader.bin" 8 >nul
+icacls "%RZ%\reader.bin" /grant *S-1-1-0:(M) >nul 2>&1
+>"%DEST%\caps.txt" echo rgba reader
 regsvr32 /s "%DEST%\RealzTwoCamSource.dll"
 if errorlevel 1 goto classic
 "%DEST%\RealzTwoCam.exe" /register
@@ -240,7 +245,7 @@ cd /d "%~dp0"
 set RZ=%ProgramData%\RealzTwoCam
 set DEST=
 if exist "%RZ%\vcam-mode.txt" for /f "usebackq tokens=2 delims=|" %%d in ("%RZ%\vcam-mode.txt") do set DEST=%%d
-if "%DEST%"=="" set DEST=%RZ%\vcam\2.1.1
+if "%DEST%"=="" set DEST=%RZ%\vcam\2.3
 if exist "%DEST%\RealzTwoCam.exe" "%DEST%\RealzTwoCam.exe" /unregister
 if exist "%DEST%\RealzTwoCamSource.dll" regsvr32 /s /u "%DEST%\RealzTwoCamSource.dll"
 del /q "%RZ%\vcam-mode.txt" >nul 2>&1
