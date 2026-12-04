@@ -81,8 +81,8 @@
     {
       "c": "start",
       "q": "What do I need to use it?",
-      "k": "requirements system pc laptop windows internet webcam specs",
-      "a": "<ul><li>Windows 10 or 11 (64-bit) and a webcam.</li><li><b>Cloud:</b> a stable internet connection (Wi-Fi or strong mobile data). Any laptop works — the AI runs on our servers.</li><li><b>Local:</b> a gaming laptop or PC with a strong (NVIDIA) graphics card and about 5 GB free space.</li><li><b>Directly in WhatsApp + lip sync:</b> Windows 11.</li></ul>",
+      "k": "requirements system pc laptop windows internet webcam specs minimum requirements internet speed processor celeron pentium slow laptop",
+      "a": "<ul><li>Windows 10 or 11 (64-bit) and a webcam.</li><li><b>Cloud:</b> a stable internet connection (Wi-Fi or strong mobile data). Any laptop works — the AI runs on our servers.</li><li><b>Local:</b> a gaming laptop or PC with a strong (NVIDIA) graphics card and about 5 GB free space.</li><li><b>Directly in WhatsApp + lip sync:</b> Windows 11.</li><li><b>For a smooth WhatsApp call with live AI at the same time:</b> about 2 Mbps internet in both directions (Wi-Fi or strong 4G) and a Core i3 / Ryzen 3 processor or better. Budget laptops (Celeron, Pentium, Atom) and weak internet automatically use the lighter <b>ultra-light</b> mode.</li></ul>",
       "why": "Cloud engines do the heavy AI work on our servers, so your laptop only sends and receives video. Local does the AI on your own graphics card, so it needs a strong one."
     },
     {
@@ -254,8 +254,8 @@
       "c": "fix",
       "q": "WhatsApp or my laptop is lagging or freezing",
       "k": "lag slow hang freeze freezing laptop whatsapp not responding",
-      "a": "<ol><li><b>Close apps you don't need</b> — especially ChatGPT, Copilot, Chrome or other browsers, and anything running near the clock. On a typical laptop this alone can take the processor from over 90% to under 10%.</li><li>Keep picture quality on <b>Auto</b>, or choose a lighter size (V2 540p, V3 480p).</li><li>Use the latest Realz Two version — it sends a lighter picture to WhatsApp and eases off automatically when your PC is overloaded (you'll see a tip).</li><li>Use Wi-Fi or a strong connection.</li></ol>",
-      "why": "A video call, the AI video and Realz Two all share your computer’s memory and processor. When memory runs out, Windows slows everything down — closing other apps gives them room."
+      "a": "<ol><li><b>Close apps you don't need</b> — especially ChatGPT, Copilot, Chrome or other browsers, and anything running near the clock. On a typical laptop this alone can take the processor from over 90% to under 10%.</li><li>Keep picture quality on <b>Auto</b>, or choose a lighter size (V2 540p, V3 480p).</li><li>Use the latest Realz Two version — it sends a lighter picture to WhatsApp and eases off automatically when your PC is overloaded (you'll see a tip).</li><li>Use Wi-Fi or a strong connection.</li><li>On a budget laptop (Celeron, Pentium, Atom) or weak internet, Realz Two switches to <b>ultra-light</b> by itself (fewer pictures per second, lighter sizes, for V2 and V3). For the smoothest calls, use Wi-Fi or strong 4G — a live AI video plus a WhatsApp call need roughly 2 Mbps each way.</li></ol>",
+      "why": "The AI video and the WhatsApp call both travel over your internet and both need your processor at the same time. On a budget laptop or slow connection they compete — fewer pictures per second leaves room for the call."
     },
     {
       "c": "fix",

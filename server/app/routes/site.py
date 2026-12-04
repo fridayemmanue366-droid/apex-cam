@@ -235,7 +235,7 @@ footer{padding:34px 0 50px;border-top:1px solid var(--line);color:var(--muted);f
   <h2>System requirements</h2>
   <div class="req">
     <div class="card"><h3 style="font-size:20px">Cloud Body Swap</h3><ul>
-      <li>Windows 10 or 11 (64-bit)</li><li>A webcam</li><li>Stable internet (Wi-Fi or strong mobile data)</li><li>About 1 GB of free disk space</li><li>Directly in WhatsApp + lip sync: Windows 11</li></ul></div>
+      <li>Windows 10 or 11 (64-bit)</li><li>A webcam</li><li>Stable internet (Wi-Fi or strong mobile data)</li><li>About 1 GB of free disk space</li><li>Directly in WhatsApp + lip sync: Windows 11</li><li>For a smooth WhatsApp call with live AI: about 2 Mbps internet both ways (Wi-Fi or strong 4G) and a Core i3 / Ryzen 3 processor or better — slower laptops and weak internet automatically use the lighter “ultra-light” mode</li></ul></div>
     <div class="card"><h3 style="font-size:20px">Local GPU Face Swap</h3><ul>
       <li>Windows 10 or 11 (64-bit)</li><li>A webcam</li><li>A strong graphics card recommended (NVIDIA)</li><li>About 5 GB of free disk space (AI models download once)</li></ul></div>
   </div>

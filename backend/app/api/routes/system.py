@@ -169,3 +169,32 @@ def perf_sample(seconds: int = 20) -> dict:
         return json.loads(out[out.index("{"):]) if "{" in out else {"error": "no data"}
     except Exception as exc:
         return {"error": str(exc)[:200]}
+
+
+_SPEC_CACHE: dict | None = None
+
+
+@router.get("/system/spec")
+def system_spec() -> dict:
+    """The PC's processor/graphics/memory, read ONCE per engine run (Windows WMI) and
+    remembered — the app uses it to pick "ultra-light" on budget laptops (owner, 2026-12-04)."""
+    global _SPEC_CACHE
+    if _SPEC_CACHE is not None:
+        return _SPEC_CACHE
+    import json
+    import os
+    import subprocess
+    spec: dict = {}
+    if os.name == "nt":
+        ps = ("$c=Get-CimInstance Win32_Processor | Select-Object -First 1; "
+              "[ordered]@{cpu=$c.Name; cores=$c.NumberOfCores; threads=$c.NumberOfLogicalProcessors; mhz=$c.MaxClockSpeed; "
+              "ram_gb=[math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1); "
+              "gpu=((Get-CimInstance Win32_VideoController | Select-Object -ExpandProperty Name) -join ' | ')} | ConvertTo-Json -Compress")
+        try:
+            out = subprocess.run(["powershell", "-NoProfile", "-Command", ps], capture_output=True, text=True, timeout=30,
+                                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0)).stdout
+            spec = json.loads(out[out.index("{"):]) if "{" in out else {}
+        except Exception:
+            spec = {}
+    _SPEC_CACHE = spec
+    return spec
