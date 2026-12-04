@@ -163,6 +163,13 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   // Performance report: what the live session is doing, for the report the customer sends.
   const liveInfo = useRef<Record<string, unknown>>({});
   const [perf, setPerf] = useState<"idle" | "measuring" | "sent" | "failed">("idle");
+  // Automatic report after a call (owner, 2026-12-04): short PC measurements while the
+  // customer is in the call, sent when they press Stop. Numbers only; can be turned off.
+  const [autoPerf, setAutoPerf] = useState<boolean>(() => {
+    try { return localStorage.getItem("realz.autoperf") !== "off"; } catch { return true; }
+  });
+  const autoPerfRef = useRef(autoPerf);
+  autoPerfRef.current = autoPerf;
   // Weak-internet handling (owner, 2026-12-02): message + automatic reconnect.
   const [netTip, setNetTip] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -485,6 +492,38 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         });
         apply();
       }
+      // Automatic performance report (owner, 2026-12-04: must add NO load during the
+      // call). While live we only count camera pictures (free). After Stop, ONE short
+      // PC measurement (specs + busiest programs) is taken and the report is sent.
+      let awaySeconds = 0;
+      const fpsLog: number[] = [];
+      let lastCount = 0;
+      const autoT = setInterval(() => {
+        if (stopped) return;
+        if (away) awaySeconds += 10;
+        const now = camFrames; fpsLog.push(Math.round((now - lastCount) / 10 * 10) / 10); lastCount = now;
+        if (fpsLog.length > 90) fpsLog.shift();
+      }, 10000);
+      const startedAt = Date.now();
+      cleanups.push(() => {
+        clearInterval(autoT);
+        const liveSecs = Math.round((Date.now() - startedAt) / 1000);
+        if (!autoPerfRef.current || liveSecs < 30) return;
+        const session = { engine: model, direct: DIRECT, weak_internet: weakNet, quality: model === "v2" ? v2Eff : v3Eff,
+                          quality_setting: model === "v2" ? v2Res : v3Res, boost: model === "v3" ? boost : null,
+                          net: conn ? { downlink: conn.downlink, rtt: conn.rtt, type: conn.effectiveType } : null,
+                          live_seconds: liveSecs, seconds_in_call_mode: awaySeconds, camera_fps_per_10s: fpsLog };
+        void (async () => {
+          let pc: unknown = null;
+          try { const r = await fetch(`${ENGINE}/system/perf-sample?seconds=8`, { method: "POST" }); pc = r.ok ? await r.json() : null; }
+          catch { /* engine busy/old: send the session numbers anyway */ }
+          const f = new FormData();
+          f.append("report", JSON.stringify({ kind: "auto-after-session", app_version: frontendVersion, at: new Date().toISOString(),
+                                              session, pc_after_stop: pc, threads: navigator.hardwareConcurrency }));
+          await fetch(`${CLOUD}/studio/perf-report`, { method: "POST", body: f, headers: { Authorization: `Bearer ${getToken() ?? ""}` } })
+            .catch(() => undefined);
+        })();
+      });
       // For the performance report.
       let camFrames = 0;
       const prevOnMsg = worker.onmessage;
@@ -656,6 +695,17 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
                   : "Send a performance report"}
               </button>{" "}
               <span style={{ opacity: 0.75 }}>(only PC numbers and program names — no video, audio or personal data)</span>
+            </p>
+          )}
+          {phase !== "idle" && (
+            <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+              {autoPerf
+                ? "To keep improving call smoothness, Realz Two sends a short performance report (numbers only) after each live session."
+                : "Automatic performance reports are off."}{" "}
+              <button type="button" className="pro-linkbtn" style={{ fontSize: 12, padding: 0 }}
+                      onClick={() => { const v = !autoPerf; setAutoPerf(v); try { localStorage.setItem("realz.autoperf", v ? "on" : "off"); } catch { /* */ } }}>
+                {autoPerf ? "Turn off" : "Turn on"}
+              </button>
             </p>
           )}
           {phase === "live" && loadTip && <p className="muted rz-load-tip">{loadTip}</p>}
