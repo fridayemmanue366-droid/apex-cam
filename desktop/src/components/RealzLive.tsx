@@ -149,7 +149,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   // failed"). Now V3 gets an ordinary canvas.captureStream() track. OFF by default
   // until the owner's live test passes (new storage key so nobody starts with it on).
   const [boost, setBoost] = useState<boolean>(() => {
-    try { return localStorage.getItem("realz.v3boost2") === "on"; } catch { return false; }
+    try { return localStorage.getItem("realz.v3boost2") !== "off"; } catch { return true; }   // ON by default (owner test passed 2026-12-04)
   });
   const [boostGain, setBoostGain] = useState<number | null>(null);
   const [startTip, setStartTip] = useState(false);               // "close heavy apps" tip for the first seconds live
@@ -514,14 +514,14 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
               <p className="muted" style={{ margin: "6px 0 0", fontSize: 12.5 }}>
                 Auto picks 480p, 540p or 720p for your internet and PC. 720p needs strong internet and a strong PC. Same price.
               </p>
-              <div className="rz-live-label" style={{ marginTop: 18 }}>Low-light boost (new)</div>
+              <div className="rz-live-label" style={{ marginTop: 18 }}>Low-light boost</div>
               <div style={{ display: "flex", gap: 8, marginTop: 6 }}>
                 {([true, false] as const).map((on) => (
                   <button key={String(on)} type="button" disabled={phase !== "idle"}
                           className={boost === on ? "rz-live-go" : "pro-linkbtn"}
                           style={{ padding: "6px 14px", fontSize: 13 }}
                           onClick={() => { setBoost(on); try { localStorage.setItem("realz.v3boost2", on ? "on" : "off"); } catch { /* */ } }}>
-                    {on ? "On" : "Off"}
+                    {on ? "On (recommended)" : "Off"}
                   </button>
                 ))}
               </div>
