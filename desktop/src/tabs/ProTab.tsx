@@ -492,11 +492,11 @@ export function ProTab({ onExit }: { onExit: () => void }) {
       <div className="pro-hero rz-bar">
         <RealzLogoMark size={28} />
         <div className="rz-bar-title">Realz Two Server</div>
+        <button type="button" className="rz-bar-cam rz-bar-tut" onClick={() => { setTutErr(false); setTutOpen(true); }}
+                title="A full step-by-step video guide to Realz Two">
+          <span aria-hidden>▶</span> Watch tutorial
+        </button>
         <div className="pro-hero-right">
-          <button type="button" className="rz-bar-cam rz-bar-tut" onClick={() => { setTutErr(false); setTutOpen(true); }}
-                  title="A full step-by-step video guide to Realz Two">
-            <span aria-hidden>▶</span> Watch tutorial
-          </button>
           <label className="rz-bar-cam" title="The webcam Realz Two uses (all engines). Virtual cameras are skipped.">
             <span aria-hidden>📷</span>
             <select value={aiCam} onChange={(e) => changeAiCamera(Number(e.target.value))}>

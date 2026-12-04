@@ -1206,3 +1206,6 @@ p.rz-sync-small { display: block; margin-top: 4px; }
 .rz-tut-box { width: min(1200px, 100%); background: #11151f; border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; overflow: hidden; }
 .rz-tut-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
 .rz-tut video { display: block; width: 100%; max-height: calc(100vh - 120px); background: #000; }
+/* Watch tutorial sits beside the logo/title, with a clear gap before the right-side items (owner 2026-12-04). */
+.rz-bar > .rz-bar-tut { margin-left: 10px; margin-right: auto; }
+.rz-bar .pro-hero-right { margin-left: 24px; }
