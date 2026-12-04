@@ -1198,3 +1198,11 @@ p.rz-sync-small { display: block; margin-top: 4px; }
 .rz-head-mid .rz-sync-mini { width: 300px; max-width: 100%; text-align: left; background: none; border: 0; padding: 0; margin: 0; border-radius: 0; }
 .rz-sync-mini .rz-setting-label { white-space: nowrap; }
 .rz-sync-btn { width: auto !important; flex: none; }
+/* Watch tutorial button (same look as the camera picker) + video window */
+.rz-bar-tut { color: #dde3f0; cursor: pointer; padding: 6px 13px; font-weight: 600; }
+.rz-bar-tut span { color: #8fb4ff; font-size: 11px; }
+.rz-bar-tut:hover { background: rgba(255,255,255,0.1); }
+.rz-tut { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.75); display: grid; place-items: center; padding: 24px; }
+.rz-tut-box { width: min(1200px, 100%); background: #11151f; border: 1px solid rgba(255,255,255,0.12); border-radius: 16px; overflow: hidden; }
+.rz-tut-head { display: flex; justify-content: space-between; align-items: center; padding: 10px 16px; }
+.rz-tut video { display: block; width: 100%; max-height: calc(100vh - 120px); background: #000; }

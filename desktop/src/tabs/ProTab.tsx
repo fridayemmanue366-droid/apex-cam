@@ -30,6 +30,8 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Baked in at build time (publish-update.ps1 bumps it before building), so the
 // screen always shows the version it really is -- proof an update landed.
+// Full customer tutorial video (owner, 2026-12-04), hosted as a GitHub release asset.
+const TUTORIAL_URL = "https://github.com/fridayemmanue366-droid/apex-cam/releases/download/tutorial-v1/RealzTwo-Tutorial.mp4";
 const SCREEN_VERSION = frontendVersionTxt.trim() || "?";
 
 // What the customer sees while GO LIVE is still setting up (engine `stage`).
@@ -131,6 +133,7 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   // V3 is the default engine (owner, 2026-12-02): cheapest for customers, best margin for us.
   const [modelId, setModelId] = useState<string>("rz-v3");
   const [acctOpen, setAcctOpen] = useState(false);          // header account menu
+  const [tutOpen, setTutOpen] = useState(false);            // "Watch tutorial" video
   // Owner: ONLY the Credits page opens at its top (the shared <main className="content">
   // otherwise keeps the previous page's scroll position).
   useEffect(() => {
@@ -489,6 +492,10 @@ export function ProTab({ onExit }: { onExit: () => void }) {
         <RealzLogoMark size={28} />
         <div className="rz-bar-title">Realz Two Server</div>
         <div className="pro-hero-right">
+          <button type="button" className="rz-bar-cam rz-bar-tut" onClick={() => setTutOpen(true)}
+                  title="A full step-by-step video guide to Realz Two">
+            <span aria-hidden>▶</span> Watch tutorial
+          </button>
           <label className="rz-bar-cam" title="The webcam Realz Two uses (all engines). Virtual cameras are skipped.">
             <span aria-hidden>📷</span>
             <select value={aiCam} onChange={(e) => changeAiCamera(Number(e.target.value))}>
@@ -527,6 +534,17 @@ export function ProTab({ onExit }: { onExit: () => void }) {
           <button type="button" className="rz-bar-back" onClick={onExit} title="Back to the Realz Two home screen">← Home</button>
         </div>
       </div>
+      {tutOpen && (
+        <div className="rz-tut" role="dialog" aria-label="Realz Two tutorial" onClick={() => setTutOpen(false)}>
+          <div className="rz-tut-box" onClick={(e) => e.stopPropagation()}>
+            <div className="rz-tut-head">
+              <b>Realz Two — full tutorial</b>
+              <button type="button" className="pro-linkbtn" onClick={() => setTutOpen(false)}>✕ Close</button>
+            </div>
+            <video src={TUTORIAL_URL} controls autoPlay playsInline />
+          </div>
+        </div>
+      )}
       {licenseErr && <p className="error" style={{ margin: "0 24px" }}>{licenseErr}</p>}
       {rates?.cloud_paused && (
         <div style={{
