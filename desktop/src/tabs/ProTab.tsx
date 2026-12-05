@@ -223,11 +223,14 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   // silently fails with "Not signed in".
   useEffect(() => {
     if (!entered) return;
+    // Balance from our server every 10 s (was every 1.5 s = 40 internet requests a
+    // minute on the customer's line, 2026-12-05; the balance on screen counts down
+    // locally in between). The engine status is local (no internet) and stays fast.
     const t = setInterval(() => {
       cloud.me().then(setAccount).catch(() => { if (!signedIn()) setAccount(null); });
-      api.getPro().then(setPro).catch(() => undefined);
-    }, 1500);
-    return () => clearInterval(t);
+    }, 10_000);
+    const tp = setInterval(() => { api.getPro().then(setPro).catch(() => undefined); }, 1500);
+    return () => { clearInterval(t); clearInterval(tp); };
   }, [entered]);
 
   // Owner (2026-09-24): open the camera as soon as Apex Pro is opened, not at
@@ -261,6 +264,8 @@ export function ProTab({ onExit }: { onExit: () => void }) {
   // sitting on this screen, not only on next launch.
   useEffect(() => {
     const t = setInterval(() => {
+      // Quiet while live (2026-12-05): prices can't change mid-session; leave the line to the video.
+      if ((window as unknown as { __rzLive?: boolean }).__rzLive) return;
       cloud.studioPricing().then(setRates).catch(() => undefined);
     }, 15_000);
     return () => clearInterval(t);

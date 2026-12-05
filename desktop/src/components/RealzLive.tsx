@@ -1,3 +1,4 @@
+import { aiRttMs } from "../lib/rtcWatch";
 import { useEffect, useRef, useState } from "react";
 import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
 import frontendVersionTxt from "../../public/frontend-version.txt?raw";
@@ -115,6 +116,21 @@ async function dataUrlToBlob(u: string): Promise<Blob> {
   return (await fetch(u)).blob();
 }
 
+/** The reference photo for GO LIVE at <= 1024px (faster upload on weak connections). */
+async function smallRef(u: string): Promise<Blob> {
+  const b = await dataUrlToBlob(u);
+  try {
+    const bmp = await createImageBitmap(b);
+    const s = 1024 / Math.max(bmp.width, bmp.height);
+    if (s >= 1) { bmp.close(); return b; }
+    const c = document.createElement("canvas");
+    c.width = Math.round(bmp.width * s); c.height = Math.round(bmp.height * s);
+    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
+    bmp.close();
+    return await new Promise<Blob>((res) => c.toBlob((x) => res(x || b), "image/jpeg", 0.88));
+  } catch { return b; }
+}
+
 /** Shrinks a reference photo to <= 1280px JPEG (providers cap size; smaller = faster). */
 async function normalizeRef(f: Blob): Promise<Blob> {
   const bmp = await createImageBitmap(f);
@@ -198,6 +214,12 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
   });
 
   useEffect(() => { setRefUrl(loadRef(model)); setErr(null); setNetTip(null); }, [model]);
+  // V2's video library (~1 MB) used to download only after GO LIVE (4+ s on slow lines).
+  // ...and V3's (Xmax + its video library) is prepared as soon as the V3 page opens.
+  useEffect(() => {
+    if (model === "v2") void loadScript(ALIRTC_SRC).catch(() => undefined);
+    else void import("@xmaxai/web-sdk").catch(() => undefined);
+  }, [model]);
   // DIRECT mode: make sure the engine's background camera (+ face detection) is off
   // while on V2/V3 — they use the webcam directly, and the engine loop cost 50-60% CPU.
   useEffect(() => { if (DIRECT) fetch(`${ENGINE}/pipeline/stop`, { method: "POST" }).catch(() => undefined); }, []);
@@ -217,6 +239,11 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
     if (phase !== "live") return;
     const t = setInterval(() => setElapsed((s) => s + 1), 1000);
     return () => clearInterval(t);
+  }, [phase]);
+  useEffect(() => {                                   // lets other screens stay quiet while live
+    const w = window as unknown as { __rzLive?: boolean };
+    w.__rzLive = phase === "live" || phase === "starting";
+    return () => { w.__rzLive = false; };
   }, [phase]);
 
   const pickRef = async (f: File | undefined) => {
@@ -295,6 +322,16 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       let camTrack: MediaStreamTrack;
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       let ws: any = null;
+      // Faster GO LIVE (2026-12-05): ask our server for the session WHILE the webcam
+      // opens (they don't depend on each other). A smaller photo uploads faster.
+      setStatus("Connecting to " + INFO[model].title + "…");
+      const sessP = smallRef(refUrl).then((b) => cloud.rzStart(model, b, model === "v2" ? v2Eff : undefined))
+        .then((s) => {
+          session = s;
+          if (stopped && !sessionClosed) { sessionClosed = true; void cloud.liveStop(s.session_id).catch(() => undefined); }
+          return s;
+        });
+      sessP.catch(() => undefined);
       if (DIRECT) {
         // 1+2) DIRECT: the webcam straight from Windows (shared with WhatsApp).
         // The Cloud section pre-opens the webcam in the engine for V1 (old exclusive
@@ -351,8 +388,7 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
       }
 
       // 3) Server: one-session credential (keys stay on the server), meter starts now.
-      setStatus("Connecting to " + INFO[model].title + "…");
-      session = await cloud.rzStart(model, await dataUrlToBlob(refUrl), model === "v2" ? v2Eff : undefined);
+      session = await sessP;
       await guard();                                       // stopped while connecting -> close it now
       const sid = session.session_id;
       // Heartbeat + frame pump run in a worker: a minimized/covered window throttles
@@ -440,20 +476,28 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         try { outTrack = (v as HTMLVideoElement & { captureStream: () => MediaStream }).captureStream().getVideoTracks()[0]; } catch { /* fall back */ }
       }
       let pumping = false;
-      if (HAS_INSERTABLE && outTrack) {
+      let pumpTrack: MediaStreamTrack | null = null;
+      const startPump = (track: MediaStreamTrack): boolean => {
         try {
-          const mine = outTrack.clone();            // the on-screen preview keeps the original
+          const mine = track.clone();               // the on-screen preview keeps the original
+          if (pumpTrack) { try { pumpTrack.stop(); } catch { /* */ } }   // ends the old pump loop
+          pumpTrack = mine;
           cleanups.push(() => mine.stop());
           const proc = new W.MediaStreamTrackProcessor({ track: mine, maxBufferSize: 2 });
           if (DIRECT) worker.postMessage({ type: "rawpump", readable: proc.readable, w: CAM_W, h: CAM_H, fps: CAM_FPS, rgbaOk: !!RZCAM?.caps?.rgba },
                                          [proc.readable]);
           else worker.postMessage({ type: "pump", readable: proc.readable, w: OUT_W, h: OUT_H, fps: FPS },
                                   [proc.readable]);
-          pumping = true;
+          return true;
         } catch (e) {
           console.warn("worker pump unavailable, using timer pump:", e);
+          return false;
         }
-      }
+      };
+      if (HAS_INSERTABLE && outTrack) pumping = startPump(outTrack);
+      // V2 re-attached its video after a freeze (new track): feed Realz Two Cam from it.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      if (pumping) (v as any).rzOnTrack = (t: MediaStreamTrack) => { if (!stopped) startPump(t); };
       if (!pumping && DIRECT) {
         const outCanvas = document.createElement("canvas");
         outCanvas.width = CAM_W; outCanvas.height = CAM_H;
@@ -518,6 +562,31 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         let guardT: ReturnType<typeof setTimeout> | undefined;
         // 2.3+ camera says exactly when an app is using it; older ones: guess from focus.
         const hasReader = !!RZCAM?.caps?.reader && typeof RZCAM?.readerAge === "function";
+        let lightSend: boolean | null = null;
+        const callSend = (inCall: boolean) => {
+          if (lightSend === inCall) return;
+          lightSend = inCall;
+          // Owner, 2026-12-05: the friend saw a slower, laggier picture than us because
+          // WhatsApp's own upload was squeezed by our upload to the AI. During a call:
+          // fewer pictures (and V2: a lower bitrate) to the AI; back to normal after.
+          const fps = inCall ? (ultra ? 8 : 10) : sendFps;
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const rz = v as any;
+          if (typeof rz.rzSend === "function") rz.rzSend(inCall ? (ultra ? 350 : 450) : (ultra ? 700 : 1000), fps);
+          camTrack.applyConstraints({ frameRate: { ideal: fps, max: fps <= 10 ? 10 : 24 } }).catch(() => undefined);
+        };
+        cleanups.push(() => { lightSend = null; });
+        // Only when the line is actually struggling (owner: good connections must keep full
+        // quality): ultra-light mode, or the live AI connection's delay > 250 ms (back to
+        // full below 150 ms).
+        let struggling = ultra;
+        const checkLine = () => {
+          if (ultra) return;
+          void aiRttMs().then((ms) => {
+            if (ms == null) return;
+            if (ms > 250) struggling = true; else if (ms < 150) struggling = false;
+          }).catch(() => undefined);
+        };
         const apply = () => {
           const unfocused = document.hidden || !document.hasFocus();
           const reading = hasReader ? RZCAM!.readerAge!() < 2500 : true;
@@ -526,6 +595,8 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           // front (customers often keep it big and WhatsApp small beside it). Older
           // cameras: guess from focus.
           away = hasReader ? reading : reading && unfocused;
+          checkLine();
+          if (hasReader) callSend(reading && struggling);
           setCallMode(away && !keepPreview);
           worker.postMessage({ type: "fps", fps: pcBusy ? fpsBusy : away ? fpsCall : fpsNormal });
           // Self-check: with the preview paused, AI pictures must keep reaching the
@@ -794,13 +865,16 @@ async function startXmax(session: RzSession, camTrack: MediaStreamTrack, refUrl:
   }));
   const realtime = client.createRealtimeManager(new X.RealtimeConfiguration({ model: X.RealtimeModel.x2_1 }));
   cleanups.push(() => realtime.close());
-  setStatus("Uploading your reference photo…");
-  const stored = await client.createStorageService().uploadImage({
-    data: await dataUrlToBlob(refUrl), fileName: "reference.jpg", contentType: "image/jpeg",
-  });
-  const localStream = await realtime.createExternalVideoStream({
-    videoTrack: camTrack, videoFormat: new X.RealtimeVideoFormat({ width: w, height: h, fps }),
-  });
+  setStatus("Connecting to Realz Two V3…");
+  // Photo upload and camera setup at the same time (faster GO LIVE, 2026-12-05).
+  const [stored, localStream] = await Promise.all([
+    smallRef(refUrl).then((data) => client.createStorageService().uploadImage({
+      data, fileName: "reference.jpg", contentType: "image/jpeg",
+    })),
+    realtime.createExternalVideoStream({
+      videoTrack: camTrack, videoFormat: new X.RealtimeVideoFormat({ width: w, height: h, fps }),
+    }),
+  ]);
   // The SDK only enters "generating" once its own view is mounted on screen.
   const view = new X.XmaxRealtimeVideoView();
   view.attach(mount);
@@ -857,7 +931,7 @@ async function startVidu(session: RzSession, camTrack: MediaStreamTrack, mount: 
       const ack = m.payload?.conn_init_ack;
       if (m.type !== 2 || !ack) return;
       if (ack.success) { res(); return; }
-      if (ack.error_code === "NOT_READY" && tries++ < 20) { setTimeout(() => send(1, { conn_init: { version: 1 } }), 1500); return; }
+      if (ack.error_code === "NOT_READY" && tries++ < 60) { setTimeout(() => send(1, { conn_init: { version: 1 } }), 500); return; }   // ask again quickly (was 1.5 s)
       rej(new Error(`V2 couldn't start (${ack.error_code || "error"}).`));
     };
     send(1, { conn_init: { version: 1 } });
@@ -883,28 +957,86 @@ async function startVidu(session: RzSession, camTrack: MediaStreamTrack, mount: 
   outEl.style.cssText = "width:100%;height:100%;object-fit:contain;display:block";
   mount.appendChild(outEl);
   cleanups.push(() => outEl.remove());
+  // The AI render joins as its own RTC user. Vidu used to give us its id (render_uid);
+  // in Dec 2026 it publishes as "live-video-push-…". Accept render_uid OR any remote
+  // that isn't us (only the render is in this private channel).
+  const me = String(rtc.user_id ?? "");
+  const isRender = (uid: string) => {
+    const u = String(uid);
+    return (!!session.render_uid && u === String(session.render_uid)) || u.includes("video-push") || (u !== me && !!u);
+  };
+  // Connect on the FIRST GO LIVE (owner, 2026-12-05): on weak lines the first video
+  // subscription sometimes failed ("no existing stream info found") and we just waited
+  // 45 s while Vidu rendered and charged. Now: grab the AI video the moment Vidu says
+  // it's available, and if no picture arrives within 6 s, subscribe again — repeatedly.
+  const want = (uid: string) => {
+    try { engine.setRemoteViewConfig(outEl, uid, 1); } catch { /* */ }
+    try { engine.subscribeRemoteMediaStream?.(uid, 1, true, false); } catch { /* */ }   // 1 = camera track, video on, audio off
+  };
   const got = new Promise<HTMLVideoElement>((res, rej) => {
-    const t = setTimeout(() => rej(new Error("V2 didn't return video in time.")), 45000);
-    // The AI render joins as its own RTC user. Vidu used to give us its id (render_uid);
-    // in Dec 2026 it publishes as "live-video-push-…" and render_uid no longer matches
-    // -> we never attached the video ("V2 didn't return video in time") while Vidu
-    // was rendering and charging. Accept the render_uid OR any remote that isn't us.
-    const me = String(rtc.user_id ?? "");
-    const isRender = (uid: string) => {
-      const u = String(uid);
-      return (!!session.render_uid && u === String(session.render_uid)) || u.includes("video-push") || (u !== me && !!u);
-    };
-    let attached = false;
+    const seen: Record<string, number> = {};
+    const stopAll = () => { clearTimeout(t); clearInterval(poll); clearInterval(kick); };
+    const t = setTimeout(() => { stopAll(); rej(new Error("V2 didn't return video in time.")); }, 45000);
+    const poll = setInterval(() => {
+      const tr = (outEl.srcObject as MediaStream | null)?.getVideoTracks()[0];
+      if (tr) { stopAll(); res(outEl); }
+    }, 200);
+    const kick = setInterval(() => {
+      let users: string[] = [];
+      try { users = (engine.getOnlineRemoteUsers?.() || []) as string[]; } catch { /* */ }
+      for (const u of users) {
+        if (!isRender(u)) continue;
+        if (seen[u] === undefined) { seen[u] = Date.now(); want(u); continue; }
+        if (Date.now() - seen[u] > 6000) {               // offered but still no picture: re-subscribe
+          seen[u] = Date.now();
+          try { engine.subscribeRemoteMediaStream?.(u, 1, false, false); } catch { /* */ }
+          setTimeout(() => want(u), 300);
+        }
+      }
+    }, 2000);
+    cleanups.push(stopAll);
+    engine.on("remoteTrackAvailableNotify", (uid: string, _a: number, v: number) => {
+      if (v && isRender(uid)) { if (seen[uid] === undefined) seen[uid] = Date.now(); want(uid); }
+    });
     engine.on("videoSubscribeStateChanged", (uid: string, _o: number, n: number) => {
-      if (attached || n !== 3 || !isRender(uid)) return;
-      attached = true;
-      engine.setRemoteViewConfig(outEl, uid, 1);
-      const poll = setInterval(() => {
-        const tr = (outEl.srcObject as MediaStream | null)?.getVideoTracks()[0];
-        if (tr) { clearInterval(poll); clearTimeout(t); res(outEl); }
-      }, 200);
+      if (n === 3 && isRender(uid)) { try { engine.setRemoteViewConfig(outEl, uid, 1); } catch { /* */ } }
     });
   });
+  got.catch(() => undefined);
+  // While live: if the AI video freezes for 5 s (e.g. a WhatsApp call crowds the line),
+  // subscribe again and hand the new track to the Realz Two Cam feed.
+  got.then(() => {
+    let lastCount = -1, lastMove = Date.now(), lastTrack = (outEl.srcObject as MediaStream | null)?.getVideoTracks()[0] || null;
+    const keep = setInterval(() => {
+      // A minimized window stops painting the preview -> frame count stalls without a real
+      // freeze; only judge while the page is visible.
+      if (document.hidden) { lastMove = Date.now(); return; }
+      const q = outEl.getVideoPlaybackQuality?.();
+      const n = q ? q.totalVideoFrames : -1;
+      if (n !== lastCount) { lastCount = n; lastMove = Date.now(); }
+      const tr = (outEl.srcObject as MediaStream | null)?.getVideoTracks()[0] || null;
+      if (tr && tr !== lastTrack && tr.readyState === "live") {
+        lastTrack = tr; lastMove = Date.now();
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const cb = (outEl as any).rzOnTrack; if (typeof cb === "function") cb(tr);
+      }
+      if (Date.now() - lastMove > 5000) {
+        lastMove = Date.now();
+        let users: string[] = [];
+        try { users = (engine.getOnlineRemoteUsers?.() || []) as string[]; } catch { /* */ }
+        for (const u of users) if (isRender(u)) {
+          try { engine.subscribeRemoteMediaStream?.(u, 1, false, false); } catch { /* */ }
+          setTimeout(() => want(u), 300);
+        }
+      }
+    }, 1000);
+    cleanups.push(() => clearInterval(keep));
+  }).catch(() => undefined);
+  // Upload controls for call mode (kbps + pictures per second sent to Vidu).
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (outEl as any).rzSend = (kbps: number, fps: number) => {
+    try { void Promise.resolve(engine.setCameraCapturerConfiguration?.({ bitrate: kbps, maxSendFrameRate: fps })).catch(() => undefined); } catch { /* */ }
+  };
   engine.setDefaultSubscribeAllRemoteVideoStreams?.(true);
   await engine.publishLocalVideoStream(true);
   // Per Vidu's S2 quick start: aliRtc.joinChannel(rtc.token, rtc.user_id).

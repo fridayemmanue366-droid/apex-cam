@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { CLOUD } from "../api/cloud";
+import { aiRttMs } from "../lib/rtcWatch";
 
 // Always-on signal indicator (owner, 2026-12-04: "automatic, like CODM shows its own").
-// Every 5 s one tiny request to our own server (a few bytes) measures the delay in ms.
+// Every 5 s: while LIVE, the delay of the real AI video connection; otherwise one tiny
+// request to the nearest internet edge (Cloudflare, e.g. Cape Town for Nigeria) — not the
+// long trip to our billing server in Frankfurt, which made good lines look weak.
 // Clicking it runs the full internet check in the engine (download / upload Mbps).
 const ENGINE = "http://127.0.0.1:8790";
 
@@ -22,12 +25,13 @@ export default function NetSignal() {
     const ping = async () => {
       if (busy || document.hidden) return;                // no pings while the window is hidden
       busy = true;
+      const live = await aiRttMs().catch(() => null);
       const ctl = new AbortController();
       const to = setTimeout(() => ctl.abort(), 4000);
       const t0 = performance.now();
       try {
-        await fetch(`${CLOUD}/health`, { cache: "no-store", signal: ctl.signal });
-        const d = Math.round(performance.now() - t0);
+        if (live == null) await fetch(`${CLOUD}/cdn-cgi/trace`, { cache: "no-store", mode: "no-cors", signal: ctl.signal });
+        const d = live ?? Math.round(performance.now() - t0);
         hist.current = [...hist.current.slice(-2), d];    // smooth over the last 3
         if (alive) { setMs(Math.round(hist.current.reduce((a, b) => a + b, 0) / hist.current.length)); setOffline(false); }
       } catch {

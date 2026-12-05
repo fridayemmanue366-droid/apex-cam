@@ -1,3 +1,4 @@
+import "./lib/rtcWatch";   // first: tracks the live AI connections for the signal meter
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { App } from "./App";
