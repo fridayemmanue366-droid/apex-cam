@@ -38,3 +38,20 @@ export async function aiRttMs(): Promise<number | null> {
   }
   return best;
 }
+
+/** Total AI video frames RECEIVED + decoded on live connections (independent of whether
+ *  the preview is painted — a covered window stops painting but keeps decoding). */
+export async function aiFramesDecoded(): Promise<number | null> {
+  let total: number | null = null;
+  for (const pc of pcs) {
+    if (pc.connectionState === "closed") continue;
+    try {
+      const st = await pc.getStats();
+      st.forEach((r) => {
+        const x = r as { type: string; kind?: string; framesDecoded?: number };
+        if (x.type === "inbound-rtp" && x.kind === "video") total = (total ?? 0) + (x.framesDecoded || 0);
+      });
+    } catch { /* closed meanwhile */ }
+  }
+  return total;
+}

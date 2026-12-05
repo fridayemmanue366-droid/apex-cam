@@ -1,4 +1,4 @@
-import { aiRttMs } from "../lib/rtcWatch";
+import { aiRttMs, aiFramesDecoded } from "../lib/rtcWatch";
 import { useEffect, useRef, useState } from "react";
 import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
 import frontendVersionTxt from "../../public/frontend-version.txt?raw";
@@ -572,7 +572,9 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
           const fps = inCall ? (ultra ? 8 : 10) : sendFps;
           // eslint-disable-next-line @typescript-eslint/no-explicit-any
           const rz = v as any;
-          if (typeof rz.rzSend === "function") rz.rzSend(inCall ? (ultra ? 350 : 450) : (ultra ? 700 : 1000), fps);
+          // V2: NOT changed while live — Vidu's library re-publishes the camera on every
+          // change and the AI video stopped each time (owner v80: "V2 keeps stopping").
+          void rz;
           camTrack.applyConstraints({ frameRate: { ideal: fps, max: fps <= 10 ? 10 : 24 } }).catch(() => undefined);
         };
         cleanups.push(() => { lightSend = null; });
@@ -1006,22 +1008,23 @@ async function startVidu(session: RzSession, camTrack: MediaStreamTrack, mount: 
   // While live: if the AI video freezes for 5 s (e.g. a WhatsApp call crowds the line),
   // subscribe again and hand the new track to the Realz Two Cam feed.
   got.then(() => {
+    let lastKick = 0;
     let lastCount = -1, lastMove = Date.now(), lastTrack = (outEl.srcObject as MediaStream | null)?.getVideoTracks()[0] || null;
     const keep = setInterval(() => {
-      // A minimized window stops painting the preview -> frame count stalls without a real
-      // freeze; only judge while the page is visible.
-      if (document.hidden) { lastMove = Date.now(); return; }
-      const q = outEl.getVideoPlaybackQuality?.();
-      const n = q ? q.totalVideoFrames : -1;
-      if (n !== lastCount) { lastCount = n; lastMove = Date.now(); }
+      // Judge by frames RECEIVED from Vidu (a covered/minimized window stops painting the
+      // preview without any real freeze).
+      void aiFramesDecoded().then((n) => {
+        if (n == null) return;
+        if (n !== lastCount) { lastCount = n; lastMove = Date.now(); }
+      }).catch(() => undefined);
       const tr = (outEl.srcObject as MediaStream | null)?.getVideoTracks()[0] || null;
       if (tr && tr !== lastTrack && tr.readyState === "live") {
         lastTrack = tr; lastMove = Date.now();
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const cb = (outEl as any).rzOnTrack; if (typeof cb === "function") cb(tr);
       }
-      if (Date.now() - lastMove > 5000) {
-        lastMove = Date.now();
+      if (Date.now() - lastMove > 6000 && Date.now() - lastKick > 12000) {
+        lastMove = Date.now(); lastKick = Date.now();
         let users: string[] = [];
         try { users = (engine.getOnlineRemoteUsers?.() || []) as string[]; } catch { /* */ }
         for (const u of users) if (isRender(u)) {
