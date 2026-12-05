@@ -727,6 +727,9 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
         {DIRECT && <div className="rz-head-mid"><LipSync model={model} live={phase === "live"} liveRef={liveRef} /></div>}
         <div className="rz-live-meter">
           {usdPerSec != null && <div><span>${usdPerSec.toFixed(4)}</span> / second</div>}
+          {usdPerSec != null && (
+            <div className="muted">${(usdPerSec * 660).toFixed(0)} = 10 minutes + 1 FREE minute to cover connecting time</div>
+          )}
           {minutesLeft != null && <div className="muted">≈ {minutesLeft.toFixed(1)} min on your balance</div>}
             {model === "v3" && (
               <div className="rz-setting rz-switch-row rz-meter-boost">

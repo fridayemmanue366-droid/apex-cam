@@ -40,8 +40,14 @@ def _engines() -> list[tuple[str, str, str]]:
     rows = []
     if not pricing.v1_retired():
         rows.append(("Realz Two V1", "Great quality, sharp and detailed", _usd_per_10min("live")))
-    rows.append(("Realz Two V2", "Great quality, better price", _usd_per_10min("rz_v2")))
-    rows.append(("Realz Two V3", "Best value — lasts the longest", _usd_per_10min("rz_v3")))
+    # V2/V3: the price buys 11 minutes = 10 min + 1 FREE minute for connecting (owner, 2026-12-05).
+    def p11(mode: str) -> str:
+        try:
+            return f"${pricing.mode_sell_usd_per_sec(mode) * 660:.0f}"
+        except Exception:
+            return ""
+    rows.append(("Realz Two V2", "Great quality, better price — plus 1 FREE minute to cover connecting time", p11("rz_v2")))
+    rows.append(("Realz Two V3", "Best value, lasts the longest — plus 1 FREE minute to cover connecting time", p11("rz_v3")))
     return rows
 
 

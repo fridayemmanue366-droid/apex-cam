@@ -92,8 +92,10 @@ DEFAULT_VOICENOTE_CREDITS_PER_BLOCK = 4      # credits charged per block (fallba
 # instantly adjustable in the panel like everything else here.
 DEFAULT_MODE_MARGIN = {"video": 3.26, "restyle": 4.35, "cloud_voice": 4.0,
                        # Same 2.5x as Lucy until the owner sets market prices (admin panel).
-                       # V2 3.3334 on the real $0.005/s cost = $10 per 10 min (owner, 2026-12-05).
-                       "rz_v2": 3.3334, "rz_v3": 2.5}
+                       # V2 3.0303 on the real $0.005/s cost = $10 per 11 min: 10 min + 1 free
+                       # minute that covers connecting time (owner, 2026-12-05).
+                       # V3 6.2389 on $0.0017/s = $7 per 11 min (10 + 1 free; owner 2026-12-05).
+                       "rz_v2": 3.0303, "rz_v3": 6.2389}
 
 # Minute packages the app sells (wallet minutes). Owner decision (2026-09-16,
 # revised same day): trimmed from a long list [1,5,10,20,30,60,120,300,600]
