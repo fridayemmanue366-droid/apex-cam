@@ -47,7 +47,10 @@ COST_USD_PER_SEC = {"live": 0.02, "video": 0.04, "restyle": 0.01, "cloud_voice":
                     # $20 / 4,000 credits = $0.005/s (owner, 2026-11-28; a $9.90 Black
                     # Friday pack exists — priced on the NORMAL cost on purpose).
                     # V3 = Xmax X2.1 ($0.0016–0.0017/s). V1 = "live" (Lucy).
-                    "rz_v2": 0.01, "rz_v3": 0.0017}   # V2 = Vidu S2-Editing $0.01/s (Vidu USD price list, owner 2026-12-02)
+                    # Verified 2026-12-05 on the owner's Vidu console: Live = exactly 1 credit
+                    # per second (163 s = 163 credits), 2,000 credits = $10 -> $0.005/s.
+                    # (The 2026-12-02 "$0.01/s" list price was double the real cost.)
+                    "rz_v2": 0.005, "rz_v3": 0.0017}
 COST_LIVE_PER_MIN = COST_USD_PER_SEC["live"] * 60.0        # $1.20/min
 
 # Lucy Image — the ACTIVE provider's real cost, flat per image, not per
@@ -89,8 +92,8 @@ DEFAULT_VOICENOTE_CREDITS_PER_BLOCK = 4      # credits charged per block (fallba
 # instantly adjustable in the panel like everything else here.
 DEFAULT_MODE_MARGIN = {"video": 3.26, "restyle": 4.35, "cloud_voice": 4.0,
                        # Same 2.5x as Lucy until the owner sets market prices (admin panel).
-                       # V2 2.0 on the $0.01/s cost = $12 per 10 min (owner, 2026-12-02).
-                       "rz_v2": 2.0, "rz_v3": 2.5}
+                       # V2 3.3334 on the real $0.005/s cost = $10 per 10 min (owner, 2026-12-05).
+                       "rz_v2": 3.3334, "rz_v3": 2.5}
 
 # Minute packages the app sells (wallet minutes). Owner decision (2026-09-16,
 # revised same day): trimmed from a long list [1,5,10,20,30,60,120,300,600]
