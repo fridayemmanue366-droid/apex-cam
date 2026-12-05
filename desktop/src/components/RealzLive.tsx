@@ -1,4 +1,5 @@
 import { aiRttMs, aiFramesDecoded } from "../lib/rtcWatch";
+import { lineUnsteady } from "./NetSignal";
 import { useEffect, useRef, useState } from "react";
 import { cloud, CLOUD, getToken, type Account, type RzSession } from "../api/cloud";
 import frontendVersionTxt from "../../public/frontend-version.txt?raw";
@@ -273,21 +274,24 @@ export function RealzLive({ model, account, refreshAccount, usdPerSec, rate, v1A
     const conn = (navigator as any).connection as { downlink?: number; rtt?: number; effectiveType?: string } | undefined;
     const weakNet = !!conn && (((conn.downlink ?? 0) > 0 && (conn.downlink ?? 0) < 1.5) || (conn.rtt ?? 0) > 600 ||
                                conn.effectiveType === "2g" || conn.effectiveType === "slow-2g");
-    const strongNet = !!conn && (conn.downlink ?? 0) >= 5 && (conn.rtt ?? 999) <= 200;
+    // Fast but UNSTEADY line (delay spikes / drops, e.g. Starlink): Auto picks the lighter
+    // picture size, but keeps the normal pictures per second so movement stays smooth.
+    const unsteady = !weakNet && lineUnsteady();
+    const strongNet = !unsteady && !!conn && (conn.downlink ?? 0) >= 5 && (conn.rtt ?? 999) <= 200;
     const strongPc = (navigator.hardwareConcurrency || 4) >= 8;
     // Auto picks: V2 720p, or 540p on weak internet. V3 540p normally, 480p on weak
     // internet or a weak PC, 720p only with strong internet AND a strong PC.
     const ultra = weakNet || budgetPc.yes || WEAK_PC;      // ultra-light: V2 and V3
-    const v2Eff: "720p" | "540p" = v2Res === "auto" ? (ultra ? "540p" : "720p") : v2Res;
+    const v2Eff: "720p" | "540p" = v2Res === "auto" ? (ultra || unsteady ? "540p" : "720p") : v2Res;
     const v3Eff: "720p" | "540p" | "480p" = v3Res === "auto"
-      ? (ultra ? "480p" : strongNet && strongPc ? "720p" : "540p") : v3Res;
+      ? (ultra || unsteady ? "480p" : strongNet && strongPc ? "720p" : "540p") : v3Res;
     const sendFps = ultra ? 10 : FPS;                       // webcam pictures/s sent to the AI
     const fpsNormal = ultra ? 12 : CAM_FPS, fpsCall = ultra ? 8 : CAM_FPS_CALL, fpsBusy = ultra ? 8 : CAM_FPS_BUSY;
     const v3Size = V3_SIZES[v3Eff];
     const lighter = model === "v2" ? (v2Res === "auto" && v2Eff === "540p") : (v3Res === "auto" && v3Eff === "480p");
     const WEAK_MSG = ultra
       ? `Ultra-light mode: your ${weakNet ? "internet" : "laptop"} is on the weak side, so Realz Two uses ${model === "v2" ? v2Eff : v3Eff} and fewer pictures per second to keep your call smooth. Wi-Fi or stronger data helps most.`
-      : `Your internet looks weak, so Auto is using the lighter ${model === "v2" ? v2Eff : v3Eff} to keep your video moving.`;
+      : `Your internet looks ${unsteady ? "unsteady" : "weak"}, so Auto is using the lighter ${model === "v2" ? v2Eff : v3Eff} to keep your video moving.`;
     if (lighter || ultra) setNetTip(WEAK_MSG);
     const cleanups: Array<() => void | Promise<void>> = [];
     let session: RzSession | null = null;

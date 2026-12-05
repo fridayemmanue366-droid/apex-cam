@@ -9,6 +9,24 @@ import { aiRttMs } from "../lib/rtcWatch";
 // Clicking it runs the full internet check in the engine (download / upload Mbps).
 const ENGINE = "http://127.0.0.1:8790";
 
+// Steadiness of the line (owner, 2026-12-05: Starlink was fast but lost 37% of packets
+// with big delay spikes, and the old "slow internet" rule never noticed). Uses only the
+// tiny idle checks below (no extra data): the last minute of samples, failures = -1.
+const idle: number[] = [];
+export function lineUnsteady(): boolean {
+  const ok = idle.filter((x) => x >= 0);
+  const fails = idle.length - ok.length;
+  if (idle.length < 4) return false;                    // not enough to judge: assume fine
+  if (fails >= 2) return true;
+  const sorted = [...ok].sort((a, b) => a - b);
+  const median = sorted[Math.floor(sorted.length / 2)];
+  let jit = 0;
+  for (let i = 1; i < ok.length; i++) jit += Math.abs(ok[i] - ok[i - 1]);
+  jit = ok.length > 1 ? jit / (ok.length - 1) : 0;
+  return median > 400 || jit > 60;
+}
+const note = (v: number) => { idle.push(v); if (idle.length > 12) idle.shift(); };
+
 type Full = { state: "idle" | "checking" | "done"; verdict?: string; message?: string;
               down?: number; up?: number; ping?: number };
 
@@ -32,9 +50,11 @@ export default function NetSignal() {
       try {
         if (live == null) await fetch(`${CLOUD}/cdn-cgi/trace`, { cache: "no-store", mode: "no-cors", signal: ctl.signal });
         const d = live ?? Math.round(performance.now() - t0);
+        if (live == null) note(d);
         hist.current = [...hist.current.slice(-2), d];    // smooth over the last 3
         if (alive) { setMs(Math.round(hist.current.reduce((a, b) => a + b, 0) / hist.current.length)); setOffline(false); }
       } catch {
+        if (live == null) note(-1);
         if (alive) setOffline(true);
       } finally { clearTimeout(to); busy = false; }
     };
