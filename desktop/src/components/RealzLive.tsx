@@ -23,7 +23,13 @@ const ENGINE = "http://127.0.0.1:8790";
 const ENGINE_WS = "ws://127.0.0.1:8790/cloud-feed/ws";
 // 960x540 @ 20 fps (was 1280x720 @ 25): about half the work, still sharp on a call.
 const OUT_W = 960, OUT_H = 540, FPS = 20;
-const DEFAULT_PROMPT = "Replace the person in the video with the person in the reference image";
+// Owner's default (2026-12-05): swap + match the room's light, no plastic look.
+const DEFAULT_PROMPT = "Replace the person in the video with the person in the reference image. " +
+  "Match the original scene's lighting direction, brightness, color temperature, and contrast. " +
+  "Preserve natural shadows and reflections on the transformed character and objects. " +
+  "The character must appear naturally positioned within the original environment. " +
+  "Avoid artificial shine, plastic-looking skin, excessive smoothing, metallic reflections, " +
+  "floating shadows, harsh outlines, and lighting that does not match the scene.";
 
 // Chromium-only "insertable streams" (Electron 31 has them; TS's DOM lib doesn't).
 // They move video frames without page timers, so a minimized window keeps flowing.
